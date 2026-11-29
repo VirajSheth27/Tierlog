@@ -12,20 +12,32 @@ Usage:
   tierlog <command> [flags]
 
 Commands:
-  version     print the version
-  help        show this help
+  topic describe <name>   show leader, epoch, ISR, high watermark and offset ranges
+  produce                 send records (stdin lines, or --count generated records)
+  consume                 read records from a topic
+  version                 print the version
 
-More commands (topic, produce, consume, group, failpoint) arrive in later milestones.
+Run "tierlog <command> -h" for the flags of a command.
+Broker addresses come from --bootstrap or the TIERLOG_BOOTSTRAP environment variable
+(default localhost:9092).
 `
 
 var version = "dev"
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Print(usage)
+		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
 	}
+	var err error
+	args := os.Args[2:]
 	switch os.Args[1] {
+	case "topic":
+		err = runTopic(args)
+	case "produce":
+		err = runProduce(args)
+	case "consume":
+		err = runConsume(args)
 	case "version":
 		fmt.Println("tierlog", version)
 	case "help", "-h", "--help":
@@ -33,5 +45,9 @@ func main() {
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", os.Args[1], usage)
 		os.Exit(2)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
 	}
 }

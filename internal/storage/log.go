@@ -496,6 +496,45 @@ func (l *Log) Read(offset int64, maxBytes int, maxOffset int64) ([]byte, error) 
 	return out, nil
 }
 
+// OffsetForTimestamp returns the offset of the first local record whose
+// timestamp is >= ts, or the log end offset if there is none.
+func (l *Log) OffsetForTimestamp(ts int64) (int64, error) {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	if l.closed {
+		return 0, ErrClosed
+	}
+	hdr := make([]byte, BatchHeaderSize)
+	for _, s := range l.segments {
+		if s.maxTS < ts {
+			continue
+		}
+		for pos := int64(0); pos < s.size; {
+			b, size, err := s.batchHeaderAt(pos, hdr)
+			if err != nil {
+				return 0, err
+			}
+			if b.MaxTimestamp() >= ts {
+				buf := make([]byte, size)
+				if _, err := s.logF.ReadAt(buf, pos); err != nil {
+					return 0, err
+				}
+				recs, err := Batch(buf).Records()
+				if err != nil {
+					return 0, err
+				}
+				for _, r := range recs {
+					if r.Timestamp >= ts {
+						return r.Offset, nil
+					}
+				}
+			}
+			pos += int64(size)
+		}
+	}
+	return l.leoLocked(), nil
+}
+
 // TruncateTo removes all records at offsets >= offset (a batch straddling
 // offset is removed completely). Used by followers whose log diverged.
 func (l *Log) TruncateTo(offset int64) (int64, error) {

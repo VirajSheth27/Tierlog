@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"tierlog/internal/broker"
 	"tierlog/internal/config"
 	"tierlog/internal/metrics"
 	"tierlog/internal/node"
@@ -22,8 +23,20 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	_ = metrics.NewBroker(base.Registry)
-	base.Log.Info("broker started", "listen_addr", cfg.ListenAddr, "data_dir", cfg.DataDir,
+	b, err := broker.New(cfg, broker.Deps{
+		Logger:     base.Log,
+		Metrics:    metrics.NewBroker(base.Registry),
+		Failpoints: base.Failpoints,
+	})
+	if err != nil {
+		base.Log.Error("broker init failed", "err", err)
+		os.Exit(1)
+	}
+	if err := b.Start(); err != nil {
+		base.Log.Error("broker start failed", "err", err)
+		os.Exit(1)
+	}
+	base.Log.Info("broker started", "addr", b.Addr(), "data_dir", cfg.DataDir,
 		"controllers", cfg.ControllerAddrs, "segment_bytes", cfg.SegmentBytes,
 		"session_timeout", cfg.SessionTimeout.String(), "local_retention", cfg.LocalRetention.String())
 
@@ -31,5 +44,6 @@ func main() {
 	defer stop()
 	<-ctx.Done()
 	base.Log.Info("broker shutting down")
+	b.Stop()
 	_ = base.Admin.Close()
 }

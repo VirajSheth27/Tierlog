@@ -217,6 +217,11 @@ type Broker struct {
 	RemoteCacheBytes   int64
 	RemoteChunkBytes   int
 	DefaultMinISR      int
+
+	// Standalone runs a single broker without a controller: it leads every
+	// partition of StandaloneTopics ("name:partitions,...") with epoch 0.
+	Standalone       bool
+	StandaloneTopics []string
 }
 
 // ParseBroker parses broker flags (args excludes the program name).
@@ -242,6 +247,8 @@ func ParseBroker(args []string) (*Broker, error) {
 	b.Int64(&c.RemoteCacheBytes, "remote-cache-bytes", 256<<20, "size cap for the local cache of remote chunks")
 	b.Int(&c.RemoteChunkBytes, "remote-chunk-bytes", 1<<20, "size of chunks fetched from object storage")
 	b.Int(&c.DefaultMinISR, "default-min-isr", 2, "min.insync.replicas for topics that do not set it")
+	b.Bool(&c.Standalone, "standalone", false, "run without a controller (single-broker development mode)")
+	b.List(&c.StandaloneTopics, "standalone-topics", "", "topics for standalone mode as name:partitions, comma-separated")
 	if err := b.parse(args); err != nil {
 		return nil, err
 	}
@@ -260,8 +267,13 @@ func (c *Broker) Validate() error {
 	if c.ID < 0 {
 		errs = append(errs, errors.New("id is required and must be >= 0"))
 	}
-	if len(c.ControllerAddrs) == 0 {
+	if len(c.ControllerAddrs) == 0 && !c.Standalone {
 		errs = append(errs, errors.New("at least one controller address is required"))
+	}
+	if c.Standalone {
+		if _, err := ParseTopicSpecs(c.StandaloneTopics); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	if c.SegmentBytes < 1024 {
 		errs = append(errs, errors.New("segment-bytes must be >= 1024"))
@@ -276,6 +288,44 @@ func (c *Broker) Validate() error {
 		errs = append(errs, errors.New("index-interval-bytes must be > 0"))
 	}
 	return errors.Join(errs...)
+}
+
+// TopicSpec is a topic name and partition count.
+type TopicSpec struct {
+	Name       string
+	Partitions int32
+}
+
+// ValidTopicName reports whether name is a legal topic name:
+// 1-200 characters from [a-zA-Z0-9._-].
+func ValidTopicName(name string) bool {
+	if name == "" || len(name) > 200 || name == "." || name == ".." {
+		return false
+	}
+	for _, c := range name {
+		ok := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '_' || c == '-'
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// ParseTopicSpecs parses "name:partitions" items.
+func ParseTopicSpecs(items []string) ([]TopicSpec, error) {
+	var out []TopicSpec
+	for _, it := range items {
+		name, n, ok := strings.Cut(it, ":")
+		if !ok {
+			n = "1"
+		}
+		p, err := strconv.Atoi(n)
+		if err != nil || p <= 0 || !ValidTopicName(name) {
+			return nil, fmt.Errorf("bad topic spec %q: want name:partitions", it)
+		}
+		out = append(out, TopicSpec{Name: name, Partitions: int32(p)})
+	}
+	return out, nil
 }
 
 // Controller is the full controller configuration.
