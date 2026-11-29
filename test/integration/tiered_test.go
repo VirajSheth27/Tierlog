@@ -247,7 +247,7 @@ func TestBrokerReplacementCopiesOnlyLocalData(t *testing.T) {
 	st := c.Partition(ctx, "rep", 0)
 	leader := partitionOn(c, st.Leader, "rep")
 	c.WaitFor(30*time.Second, "history tiered", func() bool {
-		return leader.Log().LocalStartOffset() > 1000
+		return leader.Log().LocalStartOffset() >= 1400 // only the last ~100 records are still local
 	})
 	var victim int32
 	for _, r := range st.Replicas {
@@ -278,10 +278,10 @@ func TestBrokerReplacementCopiesOnlyLocalData(t *testing.T) {
 	}
 	t.Logf("replacement copied %.0f bytes of a %d-byte log; its log starts at %d (leader local start %d)",
 		copied, total, p.Log().LocalStartOffset(), leader.Log().LocalStartOffset())
-	if p.Log().LocalStartOffset() < 1000 {
+	if p.Log().LocalStartOffset() < 1400 {
 		t.Fatalf("replacement started at offset %d: it copied tiered history", p.Log().LocalStartOffset())
 	}
-	if copied <= 0 || copied > 0.25*float64(total) {
+	if copied <= 0 || copied > 0.15*float64(total) {
 		t.Fatalf("replacement copied %.0f of %d bytes; expected only the recent local data", copied, total)
 	}
 

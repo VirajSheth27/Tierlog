@@ -164,68 +164,6 @@ func runController(args []string) error {
 	return tw.Flush()
 }
 
-func runTopicDescribe(args []string) error {
-	fs := flag.NewFlagSet("topic describe", flag.ContinueOnError)
-	boot := bootstrapFlag(fs)
-	name, rest := splitName(args)
-	if err := fs.Parse(rest); err != nil {
-		return err
-	}
-	if name == "" && fs.NArg() > 0 {
-		name = fs.Arg(0)
-	}
-	ctx, cancel := signalCtx()
-	defer cancel()
-	c, err := consumer.New(ctx, consumer.Config{Bootstrap: config.SplitList(*boot)})
-	if err != nil {
-		return err
-	}
-	defer c.Close()
-	meta := c.Metadata()
-	topics := meta.Topics()
-	if name != "" {
-		if _, err := meta.EnsureTopic(ctx, name); err != nil {
-			return err
-		}
-		topics = nil
-		for _, t := range meta.Topics() {
-			if t.Name == name {
-				topics = append(topics, t)
-			}
-		}
-	}
-	if len(topics) == 0 {
-		fmt.Println("no topics")
-		return nil
-	}
-	tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-	fmt.Fprintln(tw, "TOPIC\tPART\tLEADER\tEPOCH\tREPLICAS\tISR\tHW\tLEO\tLOCAL\tREMOTE")
-	for _, t := range topics {
-		for _, p := range meta.Partitions(t.Name) {
-			hw, leo, local := "-", "-", "-"
-			resp, err := c.ListOffsets(ctx, consumer.TopicPartition{Topic: p.Topic, Partition: p.Partition}, pb.OffsetSpec_LATEST, 0)
-			if err == nil {
-				hw = fmt.Sprint(resp.HighWatermark)
-				leo = fmt.Sprint(resp.LogEndOffset)
-				local = fmt.Sprintf("[%d..%d)", resp.LocalStartOffset, resp.LogEndOffset)
-			} else {
-				hw = "err:" + shortErr(err)
-			}
-			remote := "-"
-			if p.RemoteEndOffset >= 0 && p.RemoteLogStartOffset >= 0 {
-				remote = fmt.Sprintf("[%d..%d]", p.RemoteLogStartOffset, p.RemoteEndOffset)
-			}
-			leader := fmt.Sprint(p.Leader)
-			if p.Leader < 0 {
-				leader = "none"
-			}
-			fmt.Fprintf(tw, "%s\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\n", p.Topic, p.Partition, leader, p.LeaderEpoch,
-				ids(p.Replicas), ids(p.Isr), hw, leo, local, remote)
-		}
-	}
-	return tw.Flush()
-}
-
 func shortErr(err error) string {
 	if c := client.CodeOf(err); c != pb.ErrorCode_NONE {
 		return c.String()

@@ -292,14 +292,30 @@ func (m *Metadata) EnsureTopic(ctx context.Context, topic string) (int, error) {
 	if n := len(m.Partitions(topic)); n > 0 {
 		return n, nil
 	}
-	if err := m.Refresh(ctx); err != nil {
-		return 0, err
+	// A topic created a moment ago reaches brokers with their next metadata
+	// pull (about one heartbeat), so keep looking briefly before giving up.
+	deadline := time.Now().Add(EnsureTopicWait)
+	for {
+		if err := m.Refresh(ctx); err != nil {
+			return 0, err
+		}
+		if n := len(m.Partitions(topic)); n > 0 {
+			return n, nil
+		}
+		if time.Now().After(deadline) {
+			return 0, &Error{Code: pb.ErrorCode_UNKNOWN_TOPIC_OR_PARTITION, Message: topic}
+		}
+		select {
+		case <-ctx.Done():
+			return 0, ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
 	}
-	if n := len(m.Partitions(topic)); n > 0 {
-		return n, nil
-	}
-	return 0, &Error{Code: pb.ErrorCode_UNKNOWN_TOPIC_OR_PARTITION, Message: topic}
 }
+
+// EnsureTopicWait is how long clients wait for an unknown topic to appear in
+// broker metadata before reporting UNKNOWN_TOPIC_OR_PARTITION.
+var EnsureTopicWait = 3 * time.Second
 
 // addrOfLocked returns the address this client should use for broker b.
 func (m *Metadata) addrOfLocked(b *pb.BrokerInfo) string {

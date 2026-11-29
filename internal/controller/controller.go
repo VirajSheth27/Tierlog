@@ -408,3 +408,14 @@ func (c *Controller) livenessLoop() {
 		}
 	}
 }
+
+// Healthy reports whether the node is running and knows a Raft leader.
+func (c *Controller) Healthy() error {
+	if c.stopped.Load() {
+		return errors.New("stopped")
+	}
+	if _, id := c.raft.LeaderWithID(); id == "" {
+		return errors.New("no raft leader")
+	}
+	return nil
+}

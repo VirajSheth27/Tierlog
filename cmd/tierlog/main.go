@@ -15,6 +15,7 @@ Commands:
   topic create <name>     create a topic (--partitions, --rf, --min-isr, --retention)
   topic describe [name]   show leader, epoch, ISR, high watermark and offset ranges
   controller status       show each controller node's Raft state and the leader
+  cluster describe        list brokers (alive or fenced) and controllers
   produce                 send records (stdin lines, or --count generated records)
   consume                 read records from a topic (--group g for a consumer group)
   group describe <group>  show members, assignments and committed offsets
@@ -44,6 +45,8 @@ func main() {
 		err = runConsume(args)
 	case "controller":
 		err = runController(args)
+	case "cluster":
+		err = runCluster(args)
 	case "group":
 		err = runGroup(args)
 	case "failpoint":

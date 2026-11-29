@@ -4,10 +4,12 @@ package node
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -25,11 +27,17 @@ type Base struct {
 	Registry   *prometheus.Registry
 	Failpoints *failpoint.Registry
 	Admin      *admin.Server
+
+	health atomic.Pointer[func() error]
 }
 
+// SetHealth installs the node's health check, served on /healthz. Until it is
+// set, /healthz reports "starting".
+func (b *Base) SetHealth(fn func() error) { b.health.Store(&fn) }
+
 // Start sets up logging, metrics, failpoints and the admin HTTP server.
-// stateDir holds crash-once failpoint markers. health may be nil.
-func Start(c config.Common, stateDir string, health func() error, logAttrs ...any) (*Base, error) {
+// stateDir holds crash-once failpoint markers. Call SetHealth once the node is running.
+func Start(c config.Common, stateDir string, logAttrs ...any) (*Base, error) {
 	log := logging.New(os.Stderr, c.LogLevel, logAttrs...)
 	reg := metrics.NewRegistry()
 	fp := failpoint.Default
@@ -41,12 +49,21 @@ func Start(c config.Common, stateDir string, health func() error, logAttrs ...an
 		}
 		log.Warn("failpoints armed at start", "failpoints", c.Failpoints)
 	}
+	b := &Base{Log: log, Registry: reg, Failpoints: fp}
+	health := func() error {
+		fn := b.health.Load()
+		if fn == nil {
+			return errors.New("starting")
+		}
+		return (*fn)()
+	}
 	srv, err := admin.Start(admin.Options{Addr: c.AdminAddr, Registry: reg, Failpoints: fp, Health: health, Logger: log})
 	if err != nil {
 		return nil, fmt.Errorf("admin server: %w", err)
 	}
 	log.Info("admin server listening", "addr", srv.Addr())
-	return &Base{Log: log, Registry: reg, Failpoints: fp, Admin: srv}, nil
+	b.Admin = srv
+	return b, nil
 }
 
 // SignalContext returns a context cancelled on SIGINT or SIGTERM.

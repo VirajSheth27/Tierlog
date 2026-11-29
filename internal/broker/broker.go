@@ -300,6 +300,10 @@ func (b *Broker) updateGauges() {
 				b.m.StorageBytes.WithLabelValues(t, pn, metrics.TierRemote).Set(float64(rb))
 				b.m.Segments.WithLabelValues(t, pn, metrics.TierRemote).Set(float64(rn))
 			}
+		} else {
+			// Leader-only series: drop them so a deposed leader does not keep
+			// reporting stale values (dashboards sum these across brokers).
+			b.m.ForgetLeaderSeries(t, p.Partition)
 		}
 		var bytes int64
 		segs := p.log.Segments()
@@ -360,4 +364,22 @@ func (b *Broker) shutdown(graceful bool) {
 		delete(b.partitions, tp)
 	}
 	b.log.Info("broker stopped", "graceful", graceful)
+}
+
+// Healthy reports whether the broker is serving and in contact with the
+// controller (always true once started in standalone mode).
+func (b *Broker) Healthy() error {
+	if b.stopped.Load() {
+		return errors.New("stopped")
+	}
+	if b.ctrl == nil {
+		return nil
+	}
+	if b.meta.Load().Version == 0 {
+		return errors.New("waiting for metadata from the controller")
+	}
+	if b.selfFenced() {
+		return errors.New("no controller contact within the session timeout")
+	}
+	return nil
 }

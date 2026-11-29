@@ -8,7 +8,9 @@ import (
 
 func TestGroupGenerationFencesCommits(t *testing.T) {
 	a := &applier{t: t, f: NewFSM()}
-	bump := func() int32 { return a.apply(&Command{Type: CmdBumpGroup, BumpGroup: &BumpGroupCmd{Group: "g"}}).Generation }
+	bump := func() int32 {
+		return a.apply(&Command{Type: CmdBumpGroup, BumpGroup: &BumpGroupCmd{Group: "g"}}).Generation
+	}
 	commit := func(gen int32, off int64) pb.ErrorCode {
 		return a.apply(&Command{Type: CmdCommitGroup, CommitGroup: &CommitGroupCmd{Group: "g", Generation: gen,
 			Offsets: map[string]int64{partKey("t", 0): off}}}).Code

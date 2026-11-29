@@ -21,7 +21,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "config:", err)
 		os.Exit(2)
 	}
-	base, err := node.Start(cfg.Common, filepath.Join(cfg.DataDir, "failpoints"), nil, "role", "broker", "node_id", cfg.ID)
+	base, err := node.Start(cfg.Common, filepath.Join(cfg.DataDir, "failpoints"), "role", "broker", "node_id", cfg.ID)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -50,6 +50,7 @@ func main() {
 		base.Log.Error("broker start failed", "err", err)
 		os.Exit(1)
 	}
+	base.SetHealth(b.Healthy)
 	base.Log.Info("broker started", "addr", b.Addr(), "data_dir", cfg.DataDir,
 		"controllers", cfg.ControllerAddrs, "segment_bytes", cfg.SegmentBytes,
 		"session_timeout", cfg.SessionTimeout.String(), "local_retention", cfg.LocalRetention.String())

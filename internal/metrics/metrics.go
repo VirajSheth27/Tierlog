@@ -168,6 +168,41 @@ func (m *Broker) ForgetPartition(topic string, partition int32) {
 	}
 }
 
+// ForgetLeaderSeries removes the series only a partition leader reports
+// (ISR size, under-replication, replica lag, remote tier sizes).
+func (m *Broker) ForgetLeaderSeries(topic string, partition int32) {
+	l := prometheus.Labels{"topic": topic, "partition": P(partition)}
+	m.PartitionISRSize.Delete(l)
+	m.PartitionUnderReplicated.Delete(l)
+	m.ReplicaLagOffsets.DeletePartialMatch(l)
+	m.StorageBytes.Delete(prometheus.Labels{"topic": topic, "partition": P(partition), "tier": TierRemote})
+	m.Segments.Delete(prometheus.Labels{"topic": topic, "partition": P(partition), "tier": TierRemote})
+}
+
+// BrokerMetricNames lists every broker metric (documented in the README).
+func BrokerMetricNames() []string {
+	return []string{
+		"tierlog_produce_records_total", "tierlog_produce_bytes_total", "tierlog_fetch_bytes_total",
+		"tierlog_produce_latency_seconds", "tierlog_fetch_latency_seconds",
+		"tierlog_partition_leader_epoch", "tierlog_partition_isr_size", "tierlog_partition_under_replicated",
+		"tierlog_partition_hw", "tierlog_partition_leo", "tierlog_replica_lag_offsets", "tierlog_leader_changes_total",
+		"tierlog_replica_fetched_bytes_total", "tierlog_storage_bytes", "tierlog_segments",
+		"tierlog_tiered_uploads_total", "tierlog_tiered_upload_seconds", "tierlog_tiered_upload_bytes_total",
+		"tierlog_local_segment_deletes_total", "tierlog_remote_cache_hits_total", "tierlog_remote_cache_misses_total",
+		"tierlog_recovery_truncated_bytes_total",
+	}
+}
+
+// ControllerMetricNames lists every controller metric (documented in the README).
+func ControllerMetricNames() []string {
+	return []string{
+		"tierlog_raft_state", "tierlog_raft_term", "tierlog_raft_commit_seconds", "tierlog_controller_metadata_version",
+		"tierlog_brokers_alive", "tierlog_elections_total", "tierlog_offline_partitions",
+		"tierlog_remote_segments_committed_total", "tierlog_orphans_deleted_total",
+		"tierlog_remote_segments_retention_deleted_total",
+	}
+}
+
 // Controller holds every controller metric.
 type Controller struct {
 	RaftState                      prometheus.Gauge // 1 if leader

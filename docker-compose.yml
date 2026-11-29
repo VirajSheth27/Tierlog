@@ -15,7 +15,11 @@
 #
 # Tunables (override from the shell or a .env file):
 #   TIERLOG_SESSION_TIMEOUT, TIERLOG_HEARTBEAT_INTERVAL, TIERLOG_REPLICA_LAG_TIME_MAX,
-#   TIERLOG_SEGMENT_BYTES, TIERLOG_LOCAL_RETENTION, TIERLOG_LOG_LEVEL
+#   TIERLOG_SEGMENT_BYTES, TIERLOG_LOCAL_RETENTION, TIERLOG_LOG_LEVEL,
+#   TIERLOG_ORPHAN_GRACE, TIERLOG_RETENTION_INTERVAL, TIERLOG_GROUP_SESSION_TIMEOUT
+#
+# Metrics: brokers on localhost:19100 / 29100 / 39100, controllers on
+# localhost:19200 / 29200 / 39200 (/metrics, /healthz, /failpoints).
 name: tierlog
 
 x-common-env: &common-env
@@ -34,7 +38,15 @@ x-controller: &controller
   image: tierlog:dev
   command: ["tierlog-controller"]
   restart: unless-stopped
-  depends_on: [minio]
+  depends_on:
+    minio:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:9200/healthz"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 10s
 
 x-controller-env: &controller-env
   <<: *common-env
@@ -43,12 +55,29 @@ x-controller-env: &controller-env
   TIERLOG_RAFT_ADDR: ":9094"
   TIERLOG_ADMIN_ADDR: ":9200"
   TIERLOG_DATA_DIR: /data
+  TIERLOG_ORPHAN_GRACE: ${TIERLOG_ORPHAN_GRACE:-1h}
+  TIERLOG_RETENTION_INTERVAL: ${TIERLOG_RETENTION_INTERVAL:-30s}
+  TIERLOG_GROUP_SESSION_TIMEOUT: ${TIERLOG_GROUP_SESSION_TIMEOUT:-10s}
 
 x-broker: &broker
   image: tierlog:dev
   command: ["tierlog-broker"]
   restart: unless-stopped
-  depends_on: [minio, controller-1, controller-2, controller-3]
+  depends_on:
+    minio:
+      condition: service_healthy
+    controller-1:
+      condition: service_started
+    controller-2:
+      condition: service_started
+    controller-3:
+      condition: service_started
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:9100/healthz"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 10s
 
 x-broker-env: &broker-env
   <<: *common-env
@@ -75,6 +104,11 @@ services:
     ports: ["9000:9000", "9001:9001"]
     volumes: [minio-data:/data]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9000/minio/health/live"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   controller-1:
     <<: *controller

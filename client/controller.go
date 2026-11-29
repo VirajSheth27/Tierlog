@@ -95,11 +95,17 @@ func (c *ControllerClient) Call(ctx context.Context, fn CallFunc) error {
 			c.setLeader("")
 		case perr != nil && perr.Code == pb.ErrorCode_NOT_CONTROLLER:
 			lastErr = &Error{Code: perr.Code, Message: perr.Message}
-			if hint != "" && hint != addr {
+			if hint != "" && hint != addr && c.known(hint) {
 				c.setLeader(hint)
 				continue // redirect immediately
 			}
+			// No usable hint: the hint is an address we cannot reach (e.g. a
+			// Docker-internal name seen from the host). Try the next
+			// configured address right away.
 			c.setLeader("")
+			if hint != "" {
+				continue
+			}
 		default:
 			c.setLeader(addr)
 			return FromProto(perr)
@@ -114,4 +120,19 @@ func (c *ControllerClient) Call(ctx context.Context, fn CallFunc) error {
 		}
 	}
 	return lastErr
+}
+
+// known reports whether addr is one of the configured controller addresses.
+// Leader hints are only followed when they are: controllers advertise the
+// address they are reached by inside their own network, which may not be
+// reachable from this client.
+func (c *ControllerClient) known(addr string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, a := range c.addrs {
+		if a == addr {
+			return true
+		}
+	}
+	return false
 }
