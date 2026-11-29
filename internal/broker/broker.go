@@ -45,6 +45,10 @@ type Broker struct {
 	ctrl             *client.ControllerClient
 	ctrlPool         *client.Pool
 	lastControllerOK atomic.Int64 // unix nanos of the last successful controller RPC
+	refreshing       atomic.Bool
+
+	// peerPool holds connections to other brokers (replica fetching).
+	peerPool *client.Pool
 
 	mu         sync.RWMutex
 	partitions map[TP]*Partition
@@ -67,6 +71,7 @@ func New(cfg *config.Broker, deps Deps) (*Broker, error) {
 	b := &Broker{
 		cfg: cfg, id: int32(cfg.ID), log: deps.Logger, m: deps.Metrics, fp: deps.Failpoints,
 		partitions: map[TP]*Partition{},
+		peerPool:   client.NewPool(),
 		stopCh:     make(chan struct{}),
 	}
 	b.meta.Store(NewSnapshot(0, nil, nil, nil, nil))
@@ -184,7 +189,12 @@ func (b *Broker) ApplyMetadata(s *Snapshot) error {
 			b.partitions[tp] = p
 		}
 		oldEpoch := p.view().leaderEpoch
-		becameLeader, becameFollower := p.applyState(st, s.MinISR(tp.Topic, b.cfg.DefaultMinISR))
+		becameLeader, becameFollower := p.applyState(st, s.MinISR(tp.Topic, b.cfg.DefaultMinISR), time.Now())
+		if becameLeader {
+			b.stopFetcher(p)
+		} else if becameFollower {
+			b.startFetcher(p)
+		}
 		if becameLeader || becameFollower {
 			if oldEpoch >= 0 {
 				b.m.LeaderChanges.WithLabelValues(tp.Topic, metrics.P(tp.Partition)).Inc()
@@ -195,6 +205,7 @@ func (b *Broker) ApplyMetadata(s *Snapshot) error {
 	}
 	for tp, p := range b.partitions {
 		if st, ok := s.Partitions[tp]; !ok || !contains(st.Replicas, b.id) {
+			b.stopFetcher(p)
 			_ = p.close()
 			delete(b.partitions, tp)
 			b.m.ForgetPartition(tp.Topic, tp.Partition)
@@ -210,6 +221,12 @@ func (b *Broker) maintenanceLoop() {
 	defer flush.Stop()
 	gauges := time.NewTicker(time.Second)
 	defer gauges.Stop()
+	isrEvery := b.cfg.ReplicaLagTimeMax / 4
+	if isrEvery < 100*time.Millisecond {
+		isrEvery = 100 * time.Millisecond
+	}
+	isrCheck := time.NewTicker(isrEvery)
+	defer isrCheck.Stop()
 	for {
 		select {
 		case <-b.stopCh:
@@ -223,6 +240,8 @@ func (b *Broker) maintenanceLoop() {
 			}
 		case <-gauges.C:
 			b.updateGauges()
+		case <-isrCheck.C:
+			b.checkISR()
 		}
 	}
 }
@@ -251,6 +270,9 @@ func (b *Broker) updateGauges() {
 				under = 1
 			}
 			b.m.PartitionUnderReplicated.WithLabelValues(t, pn).Set(under)
+			for id, lag := range p.replicaLags() {
+				b.m.ReplicaLagOffsets.WithLabelValues(t, pn, metrics.P(id)).Set(float64(lag))
+			}
 		}
 		var bytes int64
 		segs := p.log.Segments()
@@ -295,8 +317,12 @@ func (b *Broker) shutdown(graceful bool) {
 	if b.ctrlPool != nil {
 		b.ctrlPool.Close()
 	}
+	b.peerPool.Close()
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	for _, p := range b.partitions {
+		b.stopFetcher(p)
+	}
 	for tp, p := range b.partitions {
 		p.purgatory.FailAll(errors.New("broker stopping"))
 		if graceful {

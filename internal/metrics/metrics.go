@@ -58,6 +58,7 @@ type Broker struct {
 	PartitionLEO             *prometheus.GaugeVec   // topic, partition
 	ReplicaLagOffsets        *prometheus.GaugeVec   // topic, partition, replica
 	LeaderChanges            *prometheus.CounterVec // topic, partition
+	ReplicaFetchedBytes      *prometheus.CounterVec // topic, partition (follower side)
 
 	StorageBytes *prometheus.GaugeVec // topic, partition, tier
 	Segments     *prometheus.GaugeVec // topic, partition, tier
@@ -114,6 +115,9 @@ func NewBroker(reg prometheus.Registerer) *Broker {
 		LeaderChanges: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Namespace: namespace, Name: "leader_changes_total", Help: "Leader changes observed for a partition.",
 		}, tp),
+		ReplicaFetchedBytes: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Name: "replica_fetched_bytes_total", Help: "Bytes this broker copied from leaders as a follower.",
+		}, tp),
 		StorageBytes: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Namespace: namespace, Name: "storage_bytes", Help: "Bytes stored per tier. tier=local|remote.",
 		}, []string{"topic", "partition", "tier"}),
@@ -146,7 +150,7 @@ func NewBroker(reg prometheus.Registerer) *Broker {
 	reg.MustRegister(
 		m.ProduceRecords, m.ProduceBytes, m.FetchBytes, m.ProduceLatency, m.FetchLatency,
 		m.PartitionLeaderEpoch, m.PartitionISRSize, m.PartitionUnderReplicated, m.PartitionHW,
-		m.PartitionLEO, m.ReplicaLagOffsets, m.LeaderChanges, m.StorageBytes, m.Segments,
+		m.PartitionLEO, m.ReplicaLagOffsets, m.LeaderChanges, m.ReplicaFetchedBytes, m.StorageBytes, m.Segments,
 		m.TieredUploads, m.TieredUploadSeconds, m.TieredUploadBytes, m.LocalSegmentDeletes,
 		m.RemoteCacheHits, m.RemoteCacheMisses, m.RecoveryTruncatedBytes,
 	)

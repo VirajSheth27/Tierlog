@@ -5,7 +5,11 @@ import (
 	"errors"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	pb "tierlog/gen/tierlog/v1"
+	"tierlog/internal/failpoint"
 	"tierlog/internal/metrics"
 	"tierlog/internal/replication"
 	"tierlog/internal/storage"
@@ -102,15 +106,20 @@ func (s *service) Produce(ctx context.Context, req *pb.ProduceRequest) (*pb.Prod
 				code = pb.ErrorCode_NOT_LEADER
 			}
 			resp.Error = perr(code, err.Error())
+		} else if !p.isrSatisfied() {
+			// The HW passed the records, but only because the ISR shrank
+			// below min ISR: they may exist on too few replicas.
+			resp.Error = perr(pb.ErrorCode_NOT_ENOUGH_REPLICAS_AFTER_APPEND, "ISR shrank below min.insync.replicas")
 		}
 	}
 	return resp, nil
 }
 
-// Fetch serves consumers (replica_id = -1) up to the high watermark.
+// Fetch serves consumers (replica_id = -1) up to the high watermark and
+// follower replicas (replica_id >= 0) up to the log end offset.
 func (s *service) Fetch(ctx context.Context, req *pb.FetchRequest) (*pb.FetchResponse, error) {
 	if req.ReplicaId >= 0 {
-		return &pb.FetchResponse{Error: perr(pb.ErrorCode_INVALID_REQUEST, "replica fetch is not supported yet")}, nil
+		return s.replicaFetch(ctx, req)
 	}
 	start := time.Now()
 	p, e := s.lookup(req.Topic, req.Partition)
@@ -156,6 +165,93 @@ func (s *service) Fetch(ctx context.Context, req *pb.FetchRequest) (*pb.FetchRes
 			resp.Records = data
 			s.b.m.FetchBytes.WithLabelValues(req.Topic, metrics.SourceLocal, metrics.KindConsumer).Add(float64(len(data)))
 			s.b.m.FetchLatency.WithLabelValues(metrics.SourceLocal).Observe(time.Since(start).Seconds())
+			return resp, nil
+		}
+		timer := time.NewTimer(time.Until(deadline))
+		select {
+		case <-changed:
+		case <-timer.C:
+		case <-ctx.Done():
+			timer.Stop()
+			return nil, ctx.Err()
+		case <-s.b.stopCh:
+			timer.Stop()
+			resp.Error = perr(pb.ErrorCode_BROKER_NOT_AVAILABLE, "broker stopping")
+			return resp, nil
+		}
+		timer.Stop()
+	}
+}
+
+// replicaFetch handles a follower's fetch: it checks the follower's epoch,
+// detects log divergence, records the follower's progress (which may advance
+// the HW or expand the ISR) and returns data up to the log end offset.
+func (s *service) replicaFetch(ctx context.Context, req *pb.FetchRequest) (*pb.FetchResponse, error) {
+	if err := s.b.fp.Inject(failpoint.ReplicationDropFetch); err != nil {
+		return nil, status.Error(codes.Unavailable, "replica fetch dropped by failpoint")
+	}
+	p, e := s.lookup(req.Topic, req.Partition)
+	if e != nil {
+		return &pb.FetchResponse{Error: e}, nil
+	}
+	maxBytes := int(req.MaxBytes)
+	if maxBytes <= 0 || maxBytes > maxFetchMaxBytes {
+		maxBytes = defaultFetchMaxBytes
+	}
+	wait := time.Duration(req.MaxWaitMs) * time.Millisecond
+	if wait > maxFetchWait {
+		wait = maxFetchWait
+	}
+	deadline := time.Now().Add(wait)
+	recorded := false
+	for {
+		changed := p.changes()
+		v := p.view()
+		resp := s.fillOffsets(p, v)
+		if !v.isLeader {
+			resp.Error = perr(pb.ErrorCode_NOT_LEADER, "not leader")
+			return resp, nil
+		}
+		if req.CurrentLeaderEpoch != v.leaderEpoch {
+			if req.CurrentLeaderEpoch < v.leaderEpoch {
+				resp.Error = perr(pb.ErrorCode_FENCED_LEADER_EPOCH, "follower has an old leader epoch")
+			} else {
+				resp.Error = perr(pb.ErrorCode_UNKNOWN_LEADER_EPOCH, "leader metadata is behind")
+			}
+			return resp, nil
+		}
+		// Divergence: the follower's last epoch must end at or after its
+		// fetch offset in our log, otherwise it holds records we never had.
+		if req.LastFetchedEpoch >= 0 {
+			epoch, end := p.log.EndOffsetForEpoch(req.LastFetchedEpoch)
+			if epoch != req.LastFetchedEpoch || end < req.Offset {
+				resp.DivergingEpoch = &pb.DivergingEpoch{Epoch: epoch, EndOffset: end}
+				return resp, nil
+			}
+		}
+		if req.Offset < resp.LocalStartOffset {
+			resp.Error = perr(pb.ErrorCode_OFFSET_MOVED_TO_TIERED, "offset is below the leader's local log start")
+			return resp, nil
+		}
+		if req.Offset > resp.LogEndOffset {
+			resp.Error = perr(pb.ErrorCode_OFFSET_OUT_OF_RANGE, "follower is ahead of the leader")
+			return resp, nil
+		}
+		if !recorded {
+			recorded = true
+			if alter := p.recordFollowerFetch(req.ReplicaId, req.Offset, time.Now()); alter != nil {
+				s.b.proposeExpand(p, alter, req.ReplicaId)
+			}
+			resp = s.fillOffsets(p, p.view()) // HW may have moved
+		}
+		data, err := p.log.Read(req.Offset, maxBytes, resp.LogEndOffset)
+		if err != nil {
+			resp.Error = stateError(err)
+			return resp, nil
+		}
+		if len(data) > 0 || wait <= 0 || time.Now().After(deadline) {
+			resp.Records = data
+			s.b.m.FetchBytes.WithLabelValues(req.Topic, metrics.SourceLocal, metrics.KindReplica).Add(float64(len(data)))
 			return resp, nil
 		}
 		timer := time.NewTimer(time.Until(deadline))

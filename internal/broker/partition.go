@@ -1,14 +1,24 @@
 package broker
 
 import (
+	"context"
 	"errors"
 	"sync"
+	"time"
 
 	pb "tierlog/gen/tierlog/v1"
 	"tierlog/internal/failpoint"
 	"tierlog/internal/replication"
 	"tierlog/internal/storage"
 )
+
+// replicaState is what a leader knows about one follower.
+type replicaState struct {
+	leo                int64     // follower's log end offset (its last fetch offset), -1 = unknown
+	lastFetch          time.Time // time of the last fetch
+	lastFetchLeaderLEO int64     // leader LEO at the time of the last fetch
+	lastCaughtUp       time.Time // last time the follower had everything the leader had
+}
 
 // Partition is this broker's replica of one topic partition.
 type Partition struct {
@@ -26,9 +36,22 @@ type Partition struct {
 	replicas       []int32
 	isr            []int32
 	minISR         int
-	// followerLEO holds the last fetch offset reported by each follower
-	// (leader only). Used to compute the HW in later milestones.
-	followerLEO map[int32]int64
+
+	// Leader-only state.
+	followers map[int32]*replicaState
+	// pendingISR is a proposed ISR expansion not yet committed by the
+	// controller. Its members already count for the HW ("maximal ISR"), so
+	// the HW never advances past a replica that may become in-sync.
+	pendingISR    []int32
+	alterInFlight bool
+	// epochStartOffset is the log end offset when this broker became leader:
+	// a follower must reach it before joining the ISR.
+	epochStartOffset int64
+	becameLeaderAt   time.Time
+
+	// Follower-only state: the running fetcher.
+	fetcherCancel context.CancelFunc
+	fetcherDone   chan struct{}
 
 	purgatory *replication.Purgatory
 
@@ -42,9 +65,9 @@ func newPartition(tp TP, self int32, log *storage.Log, fp *failpoint.Registry) *
 	return &Partition{
 		TP: tp, self: self, log: log, fp: fp,
 		leader: -1, leaderEpoch: -1, partitionEpoch: -1,
-		followerLEO: map[int32]int64{},
-		purgatory:   replication.NewPurgatory(log.HighWatermark()),
-		changed:     make(chan struct{}),
+		followers: map[int32]*replicaState{},
+		purgatory: replication.NewPurgatory(log.HighWatermark()),
+		changed:   make(chan struct{}),
 	}
 }
 
@@ -61,17 +84,22 @@ func (p *Partition) changes() <-chan struct{} {
 	return p.changed
 }
 
-// applyState updates replica state from metadata. It returns true if this
-// broker became leader with a new epoch.
-func (p *Partition) applyState(st *pb.PartitionState, minISR int) (becameLeader, becameFollower bool) {
+// applyState updates replica state from metadata and reports role changes.
+func (p *Partition) applyState(st *pb.PartitionState, minISR int, now time.Time) (becameLeader, becameFollower bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	wasLeader, oldEpoch := p.isLeader, p.leaderEpoch
 	if st.LeaderEpoch < p.leaderEpoch {
 		return false, false // stale metadata
 	}
+	if st.LeaderEpoch == p.leaderEpoch && st.PartitionEpoch < p.partitionEpoch {
+		return false, false // older than an ISR change we already applied
+	}
+	wasLeader, oldEpoch := p.isLeader, p.leaderEpoch
 	p.leader = st.Leader
 	p.leaderEpoch = st.LeaderEpoch
+	if st.PartitionEpoch != p.partitionEpoch {
+		p.pendingISR = nil
+	}
 	p.partitionEpoch = st.PartitionEpoch
 	p.replicas = append([]int32(nil), st.Replicas...)
 	p.isr = append([]int32(nil), st.Isr...)
@@ -79,7 +107,17 @@ func (p *Partition) applyState(st *pb.PartitionState, minISR int) (becameLeader,
 	p.isLeader = st.Leader == p.self
 	switch {
 	case p.isLeader && (!wasLeader || oldEpoch != st.LeaderEpoch):
-		p.followerLEO = map[int32]int64{}
+		p.followers = map[int32]*replicaState{}
+		for _, id := range p.replicas {
+			if id != p.self {
+				// Followers get a full lag window from the moment we lead.
+				p.followers[id] = &replicaState{leo: -1, lastCaughtUp: now}
+			}
+		}
+		p.pendingISR = nil
+		p.alterInFlight = false
+		p.epochStartOffset = p.log.LogEndOffset()
+		p.becameLeaderAt = now
 		p.purgatory.Reset(p.log.HighWatermark())
 		p.maybeAdvanceHWLocked()
 		becameLeader = true
@@ -93,23 +131,36 @@ func (p *Partition) applyState(st *pb.PartitionState, minISR int) (becameLeader,
 	return becameLeader, becameFollower
 }
 
-// maybeAdvanceHWLocked recomputes HW = min LEO over the ISR and wakes acks=all
-// waiters. Followers without a known LEO hold the HW back.
+// hwMembersLocked returns the replicas the HW is computed over: the ISR plus
+// any pending expansion.
+func (p *Partition) hwMembersLocked() []int32 {
+	members := append([]int32(nil), p.isr...)
+	for _, id := range p.pendingISR {
+		if !contains(members, id) {
+			members = append(members, id)
+		}
+	}
+	return members
+}
+
+// maybeAdvanceHWLocked recomputes HW = min LEO over the ISR (plus pending
+// members) and wakes acks=all waiters. A member whose LEO is unknown holds
+// the HW back.
 func (p *Partition) maybeAdvanceHWLocked() {
 	if !p.isLeader {
 		return
 	}
 	hw := p.log.LogEndOffset()
-	for _, id := range p.isr {
+	for _, id := range p.hwMembersLocked() {
 		if id == p.self {
 			continue
 		}
-		leo, ok := p.followerLEO[id]
-		if !ok {
+		st, ok := p.followers[id]
+		if !ok || st.leo < 0 {
 			return
 		}
-		if leo < hw {
-			hw = leo
+		if st.leo < hw {
+			hw = st.leo
 		}
 	}
 	if hw <= p.log.HighWatermark() {
@@ -123,29 +174,29 @@ func (p *Partition) maybeAdvanceHWLocked() {
 	p.signal()
 }
 
-// state returns a consistent copy of the replica state.
+// partitionView is a consistent copy of the replica state.
 type partitionView struct {
-	isLeader    bool
-	leader      int32
-	leaderEpoch int32
-	isr         []int32
-	replicas    []int32
-	minISR      int
+	isLeader       bool
+	leader         int32
+	leaderEpoch    int32
+	partitionEpoch int32
+	isr            []int32
+	replicas       []int32
+	minISR         int
 }
 
 func (p *Partition) view() partitionView {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return partitionView{isLeader: p.isLeader, leader: p.leader, leaderEpoch: p.leaderEpoch,
+	return partitionView{isLeader: p.isLeader, leader: p.leader, leaderEpoch: p.leaderEpoch, partitionEpoch: p.partitionEpoch,
 		isr: append([]int32(nil), p.isr...), replicas: append([]int32(nil), p.replicas...), minISR: p.minISR}
 }
 
 var (
-	errNotLeader       = errors.New("not leader")
-	errFencedEpoch     = errors.New("fenced leader epoch")
-	errUnknownEpoch    = errors.New("unknown leader epoch")
-	errNotEnoughISR    = errors.New("not enough in-sync replicas")
-	errInvalidRequired = errors.New("invalid acks")
+	errNotLeader    = errors.New("not leader")
+	errFencedEpoch  = errors.New("fenced leader epoch")
+	errUnknownEpoch = errors.New("unknown leader epoch")
+	errNotEnoughISR = errors.New("not enough in-sync replicas")
 )
 
 // checkEpochLocked validates a client-supplied leader epoch (-1 = unchecked).
@@ -185,4 +236,177 @@ func (p *Partition) appendAsLeader(records []byte, reqEpoch int32, acksAll bool)
 	return info, p.leaderEpoch, nil
 }
 
+// isrSatisfied reports whether the committed ISR still meets min ISR (checked
+// after an acks=all write reaches the HW).
+func (p *Partition) isrSatisfied() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.isr) >= p.minISR
+}
+
+// alterRequest describes an ISR change the leader wants the controller to commit.
+type alterRequest struct {
+	newISR         []int32
+	leaderEpoch    int32
+	partitionEpoch int32
+}
+
+// recordFollowerFetch updates what the leader knows about a follower after a
+// fetch at fetchOffset (= the follower's LEO). It returns an ISR expansion to
+// propose, if the follower has caught up and is not yet in-sync.
+func (p *Partition) recordFollowerFetch(id int32, fetchOffset int64, now time.Time) *alterRequest {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.isLeader {
+		return nil
+	}
+	st, ok := p.followers[id]
+	if !ok {
+		if !contains(p.replicas, id) {
+			return nil
+		}
+		st = &replicaState{leo: -1, lastCaughtUp: now}
+		p.followers[id] = st
+	}
+	leo := p.log.LogEndOffset()
+	// Kafka's rule: caught up now if the follower has everything; caught up
+	// as of the previous fetch if it has what the leader had back then.
+	if fetchOffset >= leo {
+		st.lastCaughtUp = now
+	} else if !st.lastFetch.IsZero() && fetchOffset >= st.lastFetchLeaderLEO && st.lastFetch.After(st.lastCaughtUp) {
+		st.lastCaughtUp = st.lastFetch
+	}
+	st.leo = fetchOffset
+	st.lastFetch = now
+	st.lastFetchLeaderLEO = leo
+	p.maybeAdvanceHWLocked()
+
+	// ISR expansion: the follower holds everything up to the HW and at
+	// least everything written before this leader epoch began.
+	if !contains(p.isr, id) && !p.alterInFlight && fetchOffset >= p.log.HighWatermark() && fetchOffset >= p.epochStartOffset {
+		newISR := append(append([]int32(nil), p.isr...), id)
+		p.pendingISR = newISR
+		p.alterInFlight = true
+		return &alterRequest{newISR: newISR, leaderEpoch: p.leaderEpoch, partitionEpoch: p.partitionEpoch}
+	}
+	return nil
+}
+
+// shrinkCandidate returns an ISR shrink to propose when followers have lagged
+// for longer than maxLag.
+func (p *Partition) shrinkCandidate(now time.Time, maxLag time.Duration) (*alterRequest, []int32) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.isLeader || p.alterInFlight {
+		return nil, nil
+	}
+	var keep, out []int32
+	for _, id := range p.isr {
+		if id == p.self {
+			keep = append(keep, id)
+			continue
+		}
+		st, ok := p.followers[id]
+		last := p.becameLeaderAt
+		if ok {
+			last = st.lastCaughtUp
+		}
+		if now.Sub(last) > maxLag {
+			out = append(out, id)
+		} else {
+			keep = append(keep, id)
+		}
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	p.alterInFlight = true
+	return &alterRequest{newISR: keep, leaderEpoch: p.leaderEpoch, partitionEpoch: p.partitionEpoch}, out
+}
+
+// finishAlter applies the controller's answer to an ISR change. st is nil if
+// the request failed.
+func (p *Partition) finishAlter(st *pb.PartitionState) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.alterInFlight = false
+	p.pendingISR = nil
+	if st != nil && st.LeaderEpoch == p.leaderEpoch && st.PartitionEpoch > p.partitionEpoch {
+		p.partitionEpoch = st.PartitionEpoch
+		p.isr = append([]int32(nil), st.Isr...)
+	}
+	p.maybeAdvanceHWLocked()
+	p.signal()
+}
+
+// replicaLags returns leader LEO minus each follower's LEO (leader only).
+func (p *Partition) replicaLags() map[int32]int64 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.isLeader {
+		return nil
+	}
+	leo := p.log.LogEndOffset()
+	out := map[int32]int64{}
+	for id, st := range p.followers {
+		if st.leo >= 0 {
+			out[id] = leo - st.leo
+		} else {
+			out[id] = leo
+		}
+	}
+	return out
+}
+
+// appendAsFollower appends fetched data if this replica is still a follower
+// in fetchEpoch, and moves the HW up to min(leaderHW, LEO).
+func (p *Partition) appendAsFollower(data []byte, fetchEpoch int32, leaderHW int64) (storage.AppendInfo, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.isLeader || p.leaderEpoch != fetchEpoch {
+		return storage.AppendInfo{}, errNotLeader // role changed while fetching
+	}
+	var info storage.AppendInfo
+	if len(data) > 0 {
+		var err error
+		if info, err = p.log.AppendAsFollower(data); err != nil {
+			return info, err
+		}
+	}
+	p.updateFollowerHWLocked(leaderHW)
+	p.signal()
+	return info, nil
+}
+
+func (p *Partition) updateFollowerHWLocked(leaderHW int64) {
+	hw := leaderHW
+	if leo := p.log.LogEndOffset(); hw > leo {
+		hw = leo
+	}
+	if hw > p.log.HighWatermark() {
+		p.log.SetHighWatermark(hw)
+	}
+}
+
+// truncateAsFollower truncates the log to offset if still a follower in fetchEpoch.
+func (p *Partition) truncateAsFollower(offset int64, fetchEpoch int32) (int64, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.isLeader || p.leaderEpoch != fetchEpoch {
+		return 0, errNotLeader
+	}
+	if ls := p.log.LocalStartOffset(); offset < ls {
+		offset = ls
+	}
+	n, err := p.log.TruncateTo(offset)
+	p.signal()
+	return n, err
+}
+
 func (p *Partition) close() error { return p.log.Close() }
+
+// Log exposes the replica's log (read-only use in tests and tools).
+func (p *Partition) Log() *storage.Log { return p.log }
+
+// IsLeader reports whether this broker currently leads the partition.
+func (p *Partition) IsLeader() bool { return p.view().isLeader }
