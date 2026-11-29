@@ -165,7 +165,7 @@ func New(opts Options) (*Controller, error) {
 	}
 	c.grpcSrv = grpc.NewServer()
 	pb.RegisterControllerServiceServer(c.grpcSrv, &service{c: c})
-	c.wg.Add(3)
+	c.wg.Add(4)
 	go func() {
 		defer c.wg.Done()
 		if err := c.grpcSrv.Serve(c.lis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
@@ -174,6 +174,7 @@ func New(opts Options) (*Controller, error) {
 	}()
 	go c.leadershipLoop()
 	go c.metricsLoop()
+	go c.livenessLoop()
 	c.log.Info("controller started", "node_id", cfg.NodeID, "grpc", c.lis.Addr().String(), "raft", cfg.RaftAddr)
 	return c, nil
 }
@@ -312,6 +313,9 @@ func (c *Controller) propose(ctx context.Context, cmd *Command) (*ApplyResult, e
 	if !ok {
 		return nil, fmt.Errorf("unexpected apply response %T", f.Response())
 	}
+	if res.Elections > 0 {
+		c.m.Elections.Add(float64(res.Elections))
+	}
 	return res, nil
 }
 
@@ -339,4 +343,56 @@ func (c *Controller) Stop() {
 	c.wg.Wait()
 	c.closeStores()
 	c.log.Info("controller stopped")
+}
+
+// livenessLoop runs on every node but acts only on the ready leader: a
+// broker that has not heartbeated within the session timeout is fenced,
+// which moves its leaderships to in-sync replicas.
+func (c *Controller) livenessLoop() {
+	defer c.wg.Done()
+	every := c.cfg.SessionTimeout / 4
+	if every < 50*time.Millisecond {
+		every = 50 * time.Millisecond
+	}
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-c.stopCh:
+			return
+		case <-t.C:
+		}
+		if !c.IsLeader() {
+			continue
+		}
+		now := time.Now()
+		_, brokers, _, _ := c.fsm.Metadata()
+		for _, b := range brokers {
+			if b.Fenced {
+				continue
+			}
+			c.hbMu.Lock()
+			last, ok := c.lastHeartbeat[b.Id]
+			if !ok {
+				c.lastHeartbeat[b.Id] = now // first sight: start its session now
+				last = now
+			}
+			c.hbMu.Unlock()
+			if now.Sub(last) <= c.cfg.SessionTimeout {
+				continue
+			}
+			if err := c.fp.Inject(failpoint.ControllerBeforeApplyFence); err != nil {
+				continue
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			res, err := c.propose(ctx, &Command{Type: CmdFenceBroker, FenceBroker: &FenceBrokerCmd{ID: b.Id, Incarnation: b.Incarnation}})
+			cancel()
+			if err != nil {
+				c.log.Warn("fencing broker failed", "broker_id", b.Id, "err", err)
+				continue
+			}
+			c.log.Warn("broker fenced: no heartbeat within session timeout", "broker_id", b.Id,
+				"silent_for", now.Sub(last).String(), "leader_elections", res.Elections)
+		}
+	}
 }

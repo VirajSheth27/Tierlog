@@ -120,7 +120,7 @@ func TestISRShrinkAndExpand(t *testing.T) {
 			followers = append(followers, c.BrokerIndex(id))
 		}
 	}
-	p, err := producer.New(ctx, producer.Config{Bootstrap: c.Bootstrap(), Acks: producer.AcksAll, RequestTimeout: 3 * time.Second})
+	p, err := producer.New(ctx, producer.Config{Bootstrap: c.Bootstrap(), Acks: producer.AcksAll, RequestTimeout: 3 * time.Second, Retries: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestConsumerNeverReadsBeyondHW(t *testing.T) {
 	st := c.Partition(ctx, "hw", 0)
 	leader := c.BrokerByID(st.Leader)
 
-	pAll, err := producer.New(ctx, producer.Config{Bootstrap: c.Bootstrap(), Acks: producer.AcksAll, RequestTimeout: 500 * time.Millisecond})
+	pAll, err := producer.New(ctx, producer.Config{Bootstrap: c.Bootstrap(), Acks: producer.AcksAll, RequestTimeout: 500 * time.Millisecond, Retries: -1})
 	if err != nil {
 		t.Fatal(err)
 	}

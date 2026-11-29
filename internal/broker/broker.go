@@ -46,6 +46,7 @@ type Broker struct {
 	ctrlPool         *client.Pool
 	lastControllerOK atomic.Int64 // unix nanos of the last successful controller RPC
 	refreshing       atomic.Bool
+	selfFenceLogged  atomic.Bool
 
 	// peerPool holds connections to other brokers (replica fetching).
 	peerPool *client.Pool
@@ -109,6 +110,7 @@ func (b *Broker) Start() error {
 	} else {
 		b.ctrlPool = client.NewPool()
 		b.ctrl = client.NewControllerClient(b.ctrlPool, b.cfg.ControllerAddrs)
+		b.lastControllerOK.Store(time.Now().UnixNano())
 		b.wg.Add(1)
 		go b.controllerLoop()
 	}

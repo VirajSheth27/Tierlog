@@ -113,3 +113,24 @@ func (b *Broker) RefreshMetadata(ctx context.Context) error {
 	}
 	return b.refreshMetadata(ctx)
 }
+
+// selfFenced reports whether this broker has been out of touch with the
+// controller for longer than the session timeout. By then the controller has
+// (or soon will have) fenced it and elected new leaders, so it stops
+// accepting writes as a leader. This shortens the window in which an
+// isolated old leader accepts acks=1 writes that will later be truncated;
+// acks=all safety does not depend on it.
+func (b *Broker) selfFenced() bool {
+	if b.ctrl == nil {
+		return false
+	}
+	last := time.Unix(0, b.lastControllerOK.Load())
+	fenced := time.Since(last) > b.cfg.SessionTimeout
+	if fenced && b.selfFenceLogged.CompareAndSwap(false, true) {
+		b.log.Warn("self-fencing: no controller contact within session timeout; refusing writes",
+			"last_contact", last.Format(time.RFC3339Nano))
+	} else if !fenced {
+		b.selfFenceLogged.Store(false)
+	}
+	return fenced
+}

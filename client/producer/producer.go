@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"tierlog/client"
@@ -29,8 +30,12 @@ type Config struct {
 	Acks           int      // AcksLeader or AcksAll (default AcksAll)
 	RequestTimeout time.Duration
 	Partitioner    Partitioner
-	// Retries is how many times a send is retried after a leadership error.
+	// Retries caps how many times a send is retried after a leadership or
+	// transient error (default: unlimited within DeliveryTimeout; -1 = never retry).
 	Retries int
+	// DeliveryTimeout bounds the total time spent on one send including
+	// retries (default 30s). It must cover a leader failover (one session timeout).
+	DeliveryTimeout time.Duration
 }
 
 // Record is a record to send. Partition -1 lets the partitioner choose.
@@ -75,7 +80,12 @@ func New(ctx context.Context, cfg Config) (*Producer, error) {
 		cfg.Partitioner = &DefaultPartitioner{}
 	}
 	if cfg.Retries == 0 {
-		cfg.Retries = 3
+		cfg.Retries = math.MaxInt32
+	} else if cfg.Retries < 0 {
+		cfg.Retries = 0
+	}
+	if cfg.DeliveryTimeout <= 0 {
+		cfg.DeliveryTimeout = 30 * time.Second
 	}
 	pool := client.NewPool()
 	p := &Producer{cfg: cfg, pool: pool, meta: client.NewMetadata(pool, cfg.Bootstrap)}
@@ -159,12 +169,20 @@ func (p *Producer) produce(ctx context.Context, topic string, partition int32, r
 		return 0, err
 	}
 	var lastErr error
+	deadline := time.Now().Add(p.cfg.DeliveryTimeout)
+	backoff := 50 * time.Millisecond
 	for attempt := 0; attempt <= p.cfg.Retries; attempt++ {
 		if attempt > 0 {
+			if time.Now().Add(backoff).After(deadline) {
+				break
+			}
 			select {
 			case <-ctx.Done():
 				return 0, ctx.Err()
-			case <-time.After(time.Duration(attempt) * 100 * time.Millisecond):
+			case <-time.After(backoff):
+			}
+			if backoff < time.Second {
+				backoff *= 2
 			}
 			_ = p.meta.Refresh(ctx)
 		}
@@ -190,7 +208,7 @@ func (p *Producer) produce(ctx context.Context, topic string, partition int32, r
 		}
 		if perr := client.FromProto(resp.Error); perr != nil {
 			lastErr = perr
-			if client.NeedsMetadataRefresh(perr) {
+			if client.NeedsMetadataRefresh(perr) || client.IsTransient(perr) {
 				continue
 			}
 			return 0, perr

@@ -84,6 +84,9 @@ func (s *service) Produce(ctx context.Context, req *pb.ProduceRequest) (*pb.Prod
 	if e != nil {
 		return &pb.ProduceResponse{Error: e}, nil
 	}
+	if s.b.selfFenced() {
+		return &pb.ProduceResponse{Error: perr(pb.ErrorCode_NOT_LEADER, "broker lost contact with the controller (self-fenced)")}, nil
+	}
 	info, epoch, err := p.appendAsLeader(req.Records, req.LeaderEpoch, req.Acks == -1)
 	if err != nil {
 		return &pb.ProduceResponse{Error: stateError(err), LeaderEpoch: epoch}, nil

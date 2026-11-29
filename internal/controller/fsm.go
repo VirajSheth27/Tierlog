@@ -80,6 +80,7 @@ const (
 	CmdRegisterBroker = "register_broker"
 	CmdCreateTopic    = "create_topic"
 	CmdAlterPartition = "alter_partition"
+	CmdFenceBroker    = "fence_broker"
 )
 
 // Command is one Raft log entry. Exactly one payload field is set.
@@ -88,6 +89,7 @@ type Command struct {
 	RegisterBroker *BrokerRec         `json:"register_broker,omitempty"`
 	CreateTopic    *TopicRec          `json:"create_topic,omitempty"`
 	AlterPartition *AlterPartitionCmd `json:"alter_partition,omitempty"`
+	FenceBroker    *FenceBrokerCmd    `json:"fence_broker,omitempty"`
 }
 
 // AlterPartitionCmd is a conditional ISR change requested by a leader.
@@ -105,6 +107,8 @@ type ApplyResult struct {
 	Code       pb.ErrorCode
 	Message    string
 	Partitions []*PartitionRec
+	// Elections counts partition leader elections performed by the command.
+	Elections int
 }
 
 func fail(code pb.ErrorCode, format string, args ...any) *ApplyResult {
@@ -149,19 +153,140 @@ func (f *FSM) applyLocked(cmd *Command) *ApplyResult {
 		return f.applyCreateTopic(cmd.CreateTopic)
 	case CmdAlterPartition:
 		return f.applyAlterPartition(cmd.AlterPartition)
+	case CmdFenceBroker:
+		return f.applyFenceBroker(cmd.FenceBroker)
 	default:
 		return fail(pb.ErrorCode_INVALID_REQUEST, "unknown command %q", cmd.Type)
 	}
 }
 
+// FenceBrokerCmd declares a broker dead. It applies only to the given
+// incarnation, so a broker that re-registered meanwhile is not fenced.
+type FenceBrokerCmd struct {
+	ID          int32  `json:"id"`
+	Incarnation uint64 `json:"incarnation"`
+}
+
+// applyRegisterBroker records a broker. A new incarnation of a broker that is
+// not yet fenced is a restart the controller did not notice: it is fenced
+// first, so its partitions get new leaders and higher epochs before it comes
+// back (its unflushed log tail may be gone, so it must not resume leading at
+// the same epoch).
 func (f *FSM) applyRegisterBroker(b *BrokerRec) *ApplyResult {
 	if b == nil || b.ID < 0 || b.Addr == "" {
 		return fail(pb.ErrorCode_INVALID_REQUEST, "bad broker registration")
 	}
+	res := &ApplyResult{}
+	if cur, ok := f.s.Brokers[b.ID]; ok && !cur.Fenced && cur.Incarnation != b.Incarnation {
+		res.Elections += f.fenceLocked(b.ID)
+	}
 	rec := *b
 	rec.Fenced = false
 	f.s.Brokers[b.ID] = &rec
-	return &ApplyResult{}
+	res.Elections += f.electOfflineLocked()
+	return res
+}
+
+func (f *FSM) applyFenceBroker(c *FenceBrokerCmd) *ApplyResult {
+	if c == nil {
+		return fail(pb.ErrorCode_INVALID_REQUEST, "missing payload")
+	}
+	cur, ok := f.s.Brokers[c.ID]
+	if !ok || cur.Fenced || cur.Incarnation != c.Incarnation {
+		return &ApplyResult{} // already fenced or re-registered: nothing to do
+	}
+	return &ApplyResult{Elections: f.fenceLocked(c.ID)}
+}
+
+// fenceLocked marks a broker dead and moves leadership away from it.
+//
+//   - Partitions it led get a new leader chosen ONLY from the ISR, among
+//     replicas that are alive, in replica order. Leader epoch and partition
+//     epoch are bumped, so requests from the old leader are rejected.
+//   - If no ISR member is alive the partition goes offline (leader -1, epoch
+//     bumped) and the ISR is left unchanged: whichever ISR member returns
+//     first has all committed data and will be elected. No unclean election.
+//   - Partitions where it was an in-sync follower drop it from the ISR (but
+//     the ISR never becomes empty).
+func (f *FSM) fenceLocked(id int32) int {
+	f.s.Brokers[id].Fenced = true
+	elections := 0
+	for _, key := range f.sortedPartitionKeys() {
+		p := f.s.Partitions[key]
+		if p.Leader == id {
+			p.Leader = f.pickLeaderLocked(p, id)
+			p.LeaderEpoch++
+			p.PartitionEpoch++
+			if p.Leader >= 0 {
+				p.ISR = without(p.ISR, id)
+			}
+			elections++
+		} else if containsID(p.ISR, id) && len(p.ISR) > 1 {
+			p.ISR = without(p.ISR, id)
+			p.PartitionEpoch++
+		}
+	}
+	return elections
+}
+
+// electOfflineLocked elects a leader for every offline partition that has a
+// live ISR member.
+func (f *FSM) electOfflineLocked() int {
+	elections := 0
+	for _, key := range f.sortedPartitionKeys() {
+		p := f.s.Partitions[key]
+		if p.Leader >= 0 {
+			continue
+		}
+		if l := f.pickLeaderLocked(p, -1); l >= 0 {
+			p.Leader = l
+			p.LeaderEpoch++
+			p.PartitionEpoch++
+			// Members still fenced cannot be in-sync with the new leader.
+			var isr []int32
+			for _, r := range p.ISR {
+				if b, ok := f.s.Brokers[r]; ok && !b.Fenced {
+					isr = append(isr, r)
+				}
+			}
+			p.ISR = isr
+			elections++
+		}
+	}
+	return elections
+}
+
+// pickLeaderLocked returns the first replica (in replica order) that is in
+// the ISR, alive and not exclude; -1 if there is none.
+func (f *FSM) pickLeaderLocked(p *PartitionRec, exclude int32) int32 {
+	for _, r := range p.Replicas {
+		if r == exclude || !containsID(p.ISR, r) {
+			continue
+		}
+		if b, ok := f.s.Brokers[r]; ok && !b.Fenced {
+			return r
+		}
+	}
+	return -1
+}
+
+func (f *FSM) sortedPartitionKeys() []string {
+	keys := make([]string, 0, len(f.s.Partitions))
+	for k := range f.s.Partitions {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func without(ids []int32, id int32) []int32 {
+	out := make([]int32, 0, len(ids))
+	for _, x := range ids {
+		if x != id {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 func (f *FSM) applyCreateTopic(t *TopicRec) *ApplyResult {
