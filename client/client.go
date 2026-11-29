@@ -138,6 +138,12 @@ type Metadata struct {
 	topics     map[string]*pb.TopicInfo
 	version    uint64
 	refreshed  time.Time
+	// useExternal is set when a bootstrap address is some broker's external
+	// address: the client is outside the cluster network (e.g. on the Docker
+	// host) and must use external addresses for everything.
+	useExternal    bool
+	controllers    []string
+	extControllers []string
 }
 
 // NewMetadata creates a cache that bootstraps from the given broker addresses.
@@ -178,9 +184,9 @@ func (m *Metadata) candidateAddrs() []string {
 	seen := map[string]bool{}
 	var addrs []string
 	for _, b := range m.brokers {
-		if !b.Fenced && !seen[b.Addr] {
-			seen[b.Addr] = true
-			addrs = append(addrs, b.Addr)
+		if a := m.addrOfLocked(b); !b.Fenced && !seen[a] {
+			seen[a] = true
+			addrs = append(addrs, a)
 		}
 	}
 	m.mu.RUnlock()
@@ -206,6 +212,17 @@ func (m *Metadata) install(resp *pb.MetadataResponse) {
 	for _, b := range resp.Brokers {
 		m.brokers[b.Id] = b
 	}
+	boot := map[string]bool{}
+	for _, a := range m.bootstrap {
+		boot[a] = true
+	}
+	for _, b := range resp.Brokers {
+		if b.ExternalAddr != "" && boot[b.ExternalAddr] {
+			m.useExternal = true
+		}
+	}
+	m.controllers = resp.ControllerAddrs
+	m.extControllers = resp.ExternalControllerAddrs
 	m.topics = map[string]*pb.TopicInfo{}
 	for _, t := range resp.Topics {
 		m.topics[t.Name] = t
@@ -267,7 +284,7 @@ func (m *Metadata) Leader(topic string, partition int32) (addr string, epoch int
 	if !ok {
 		return "", 0, &Error{Code: pb.ErrorCode_BROKER_NOT_AVAILABLE, Message: fmt.Sprintf("leader %d unknown", st.Leader)}
 	}
-	return b.Addr, st.LeaderEpoch, nil
+	return m.addrOfLocked(b), st.LeaderEpoch, nil
 }
 
 // EnsureTopic refreshes metadata if topic is unknown and returns its partition count.
@@ -282,4 +299,41 @@ func (m *Metadata) EnsureTopic(ctx context.Context, topic string) (int, error) {
 		return n, nil
 	}
 	return 0, &Error{Code: pb.ErrorCode_UNKNOWN_TOPIC_OR_PARTITION, Message: topic}
+}
+
+// addrOfLocked returns the address this client should use for broker b.
+func (m *Metadata) addrOfLocked(b *pb.BrokerInfo) string {
+	if m.useExternal && b.ExternalAddr != "" {
+		return b.ExternalAddr
+	}
+	return b.Addr
+}
+
+// BrokerAddr returns the address this client should use for broker id.
+func (m *Metadata) BrokerAddr(id int32) (string, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	b, ok := m.brokers[id]
+	if !ok {
+		return "", false
+	}
+	return m.addrOfLocked(b), true
+}
+
+// ControllerAddrs returns the controller addresses reported by brokers,
+// external ones when this client is outside the cluster network.
+func (m *Metadata) ControllerAddrs() []string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.useExternal && len(m.extControllers) > 0 {
+		return append([]string(nil), m.extControllers...)
+	}
+	return append([]string(nil), m.controllers...)
+}
+
+// UsingExternalAddrs reports whether the client switched to external addresses.
+func (m *Metadata) UsingExternalAddrs() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.useExternal
 }

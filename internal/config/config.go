@@ -199,12 +199,14 @@ type Broker struct {
 	Common
 	S3 S3
 
-	ID              int
-	ListenAddr      string
-	AdvertisedAddr  string
-	AdvertisedAdmin string
-	DataDir         string
-	ControllerAddrs []string
+	ID                  int
+	ListenAddr          string
+	AdvertisedAddr      string
+	AdvertisedAdmin     string
+	ExternalAddr        string
+	ExternalControllers []string
+	DataDir             string
+	ControllerAddrs     []string
 
 	ReplicaLagTimeMax  time.Duration
 	SegmentBytes       int64
@@ -234,6 +236,8 @@ func ParseBroker(args []string) (*Broker, error) {
 	b.String(&c.ListenAddr, "listen-addr", ":9092", "gRPC listen address")
 	b.String(&c.AdvertisedAddr, "advertised-addr", "", "gRPC address other nodes use to reach this broker (default: listen-addr)")
 	b.String(&c.AdvertisedAdmin, "advertised-admin-addr", "", "admin address advertised to the cluster (default: admin-addr)")
+	b.String(&c.ExternalAddr, "external-addr", "", "address clients outside the cluster network use to reach this broker (optional)")
+	b.List(&c.ExternalControllers, "external-controllers", "", "controller addresses for clients outside the cluster network (optional)")
 	b.String(&c.DataDir, "data-dir", "data/broker", "directory for partition logs")
 	b.List(&c.ControllerAddrs, "controllers", "localhost:9093", "comma-separated controller gRPC addresses")
 	b.Duration(&c.ReplicaLagTimeMax, "replica-lag-time-max", 10*time.Second, "follower is removed from the ISR after lagging this long")
@@ -343,6 +347,11 @@ type Controller struct {
 	Peers     []string
 	Bootstrap bool
 
+	RaftHeartbeatTimeout  time.Duration
+	RaftElectionTimeout   time.Duration
+	RaftSnapshotThreshold uint64
+	RaftSnapshotInterval  time.Duration
+
 	OrphanGrace         time.Duration
 	OrphanScanInterval  time.Duration
 	RetentionInterval   time.Duration
@@ -363,6 +372,11 @@ func ParseController(args []string) (*Controller, error) {
 	b.String(&c.DataDir, "data-dir", "data/controller", "directory for Raft log and snapshots")
 	b.List(&c.Peers, "peers", "", "bootstrap peers as id=raftAddr=grpcAddr, comma-separated (including this node)")
 	b.Bool(&c.Bootstrap, "bootstrap", true, "bootstrap the Raft cluster from --peers if no state exists")
+	b.Duration(&c.RaftHeartbeatTimeout, "raft-heartbeat-timeout", time.Second, "Raft heartbeat timeout (follower starts an election after this without a leader)")
+	b.Duration(&c.RaftElectionTimeout, "raft-election-timeout", time.Second, "Raft election timeout")
+	b.Duration(&c.RaftSnapshotInterval, "raft-snapshot-interval", 2*time.Minute, "how often Raft checks whether to take a snapshot")
+	var snapThreshold int64
+	b.Int64(&snapThreshold, "raft-snapshot-threshold", 1024, "Raft log entries between snapshots")
 	b.Duration(&c.OrphanGrace, "orphan-grace", time.Hour, "delete unreferenced remote objects older than this")
 	b.Duration(&c.OrphanScanInterval, "orphan-scan-interval", 5*time.Minute, "how often to scan object storage for orphans")
 	b.Duration(&c.RetentionInterval, "retention-interval", 30*time.Second, "how often to enforce remote retention")
@@ -375,6 +389,9 @@ func ParseController(args []string) (*Controller, error) {
 	}
 	if c.RaftAdvertise == "" {
 		c.RaftAdvertise = c.RaftAddr
+	}
+	if snapThreshold > 0 {
+		c.RaftSnapshotThreshold = uint64(snapThreshold)
 	}
 	return c, c.Validate()
 }

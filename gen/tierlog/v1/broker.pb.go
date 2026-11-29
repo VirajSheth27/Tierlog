@@ -693,14 +693,15 @@ func (x *MetadataRequest) GetTopics() []string {
 }
 
 type MetadataResponse struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Brokers         []*BrokerInfo          `protobuf:"bytes,1,rep,name=brokers,proto3" json:"brokers,omitempty"`
-	Topics          []*TopicInfo           `protobuf:"bytes,2,rep,name=topics,proto3" json:"topics,omitempty"`
-	Partitions      []*PartitionState      `protobuf:"bytes,3,rep,name=partitions,proto3" json:"partitions,omitempty"`
-	ControllerAddrs []string               `protobuf:"bytes,4,rep,name=controller_addrs,json=controllerAddrs,proto3" json:"controller_addrs,omitempty"`
-	MetadataVersion uint64                 `protobuf:"varint,5,opt,name=metadata_version,json=metadataVersion,proto3" json:"metadata_version,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	Brokers                 []*BrokerInfo          `protobuf:"bytes,1,rep,name=brokers,proto3" json:"brokers,omitempty"`
+	Topics                  []*TopicInfo           `protobuf:"bytes,2,rep,name=topics,proto3" json:"topics,omitempty"`
+	Partitions              []*PartitionState      `protobuf:"bytes,3,rep,name=partitions,proto3" json:"partitions,omitempty"`
+	ControllerAddrs         []string               `protobuf:"bytes,4,rep,name=controller_addrs,json=controllerAddrs,proto3" json:"controller_addrs,omitempty"`
+	MetadataVersion         uint64                 `protobuf:"varint,5,opt,name=metadata_version,json=metadataVersion,proto3" json:"metadata_version,omitempty"`
+	ExternalControllerAddrs []string               `protobuf:"bytes,6,rep,name=external_controller_addrs,json=externalControllerAddrs,proto3" json:"external_controller_addrs,omitempty"` // controller addresses for clients outside the cluster network
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *MetadataResponse) Reset() {
@@ -768,6 +769,13 @@ func (x *MetadataResponse) GetMetadataVersion() uint64 {
 	return 0
 }
 
+func (x *MetadataResponse) GetExternalControllerAddrs() []string {
+	if x != nil {
+		return x.ExternalControllerAddrs
+	}
+	return nil
+}
+
 var File_tierlog_v1_broker_proto protoreflect.FileDescriptor
 
 const file_tierlog_v1_broker_proto_rawDesc = "" +
@@ -827,7 +835,7 @@ const file_tierlog_v1_broker_proto_rawDesc = "" +
 	"\x12local_start_offset\x18\x06 \x01(\x03R\x10localStartOffset\x12!\n" +
 	"\fleader_epoch\x18\a \x01(\x05R\vleaderEpoch\")\n" +
 	"\x0fMetadataRequest\x12\x16\n" +
-	"\x06topics\x18\x01 \x03(\tR\x06topics\"\x85\x02\n" +
+	"\x06topics\x18\x01 \x03(\tR\x06topics\"\xc1\x02\n" +
 	"\x10MetadataResponse\x120\n" +
 	"\abrokers\x18\x01 \x03(\v2\x16.tierlog.v1.BrokerInfoR\abrokers\x12-\n" +
 	"\x06topics\x18\x02 \x03(\v2\x15.tierlog.v1.TopicInfoR\x06topics\x12:\n" +
@@ -835,7 +843,8 @@ const file_tierlog_v1_broker_proto_rawDesc = "" +
 	"partitions\x18\x03 \x03(\v2\x1a.tierlog.v1.PartitionStateR\n" +
 	"partitions\x12)\n" +
 	"\x10controller_addrs\x18\x04 \x03(\tR\x0fcontrollerAddrs\x12)\n" +
-	"\x10metadata_version\x18\x05 \x01(\x04R\x0fmetadataVersion*c\n" +
+	"\x10metadata_version\x18\x05 \x01(\x04R\x0fmetadataVersion\x12:\n" +
+	"\x19external_controller_addrs\x18\x06 \x03(\tR\x17externalControllerAddrs*c\n" +
 	"\n" +
 	"OffsetSpec\x12\x1b\n" +
 	"\x17OFFSET_SPEC_UNSPECIFIED\x10\x00\x12\f\n" +

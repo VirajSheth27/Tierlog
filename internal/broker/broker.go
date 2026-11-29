@@ -14,6 +14,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"tierlog/client"
 	pb "tierlog/gen/tierlog/v1"
 	"tierlog/internal/config"
 	"tierlog/internal/failpoint"
@@ -39,6 +40,11 @@ type Broker struct {
 	self *pb.BrokerInfo
 
 	meta atomic.Pointer[Snapshot]
+
+	// ctrl is nil in standalone mode.
+	ctrl             *client.ControllerClient
+	ctrlPool         *client.Pool
+	lastControllerOK atomic.Int64 // unix nanos of the last successful controller RPC
 
 	mu         sync.RWMutex
 	partitions map[TP]*Partition
@@ -75,7 +81,7 @@ func (b *Broker) Start() error {
 	}
 	b.lis = lis
 	adv := ResolveAdvertised(b.cfg.AdvertisedAddr, lis.Addr().String())
-	b.self = &pb.BrokerInfo{Id: b.id, Addr: adv, AdminAddr: b.cfg.AdvertisedAdmin, Incarnation: uint64(time.Now().UnixNano())}
+	b.self = &pb.BrokerInfo{Id: b.id, Addr: adv, AdminAddr: b.cfg.AdvertisedAdmin, ExternalAddr: b.cfg.ExternalAddr, Incarnation: uint64(time.Now().UnixNano())}
 
 	b.grpcSrv = grpc.NewServer(grpc.MaxRecvMsgSize(32<<20), grpc.MaxSendMsgSize(32<<20))
 	pb.RegisterBrokerServiceServer(b.grpcSrv, &service{b: b})
@@ -95,6 +101,11 @@ func (b *Broker) Start() error {
 		if err := b.ApplyMetadata(StandaloneSnapshot(b.self, topics)); err != nil {
 			return err
 		}
+	} else {
+		b.ctrlPool = client.NewPool()
+		b.ctrl = client.NewControllerClient(b.ctrlPool, b.cfg.ControllerAddrs)
+		b.wg.Add(1)
+		go b.controllerLoop()
 	}
 	b.wg.Add(1)
 	go b.maintenanceLoop()
@@ -281,6 +292,9 @@ func (b *Broker) shutdown(graceful bool) {
 		}
 	}
 	b.wg.Wait()
+	if b.ctrlPool != nil {
+		b.ctrlPool.Close()
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	for tp, p := range b.partitions {

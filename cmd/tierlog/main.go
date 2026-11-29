@@ -12,7 +12,9 @@ Usage:
   tierlog <command> [flags]
 
 Commands:
-  topic describe <name>   show leader, epoch, ISR, high watermark and offset ranges
+  topic create <name>     create a topic (--partitions, --rf, --min-isr, --retention)
+  topic describe [name]   show leader, epoch, ISR, high watermark and offset ranges
+  controller status       show each controller node's Raft state and the leader
   produce                 send records (stdin lines, or --count generated records)
   consume                 read records from a topic
   version                 print the version
@@ -38,6 +40,8 @@ func main() {
 		err = runProduce(args)
 	case "consume":
 		err = runConsume(args)
+	case "controller":
+		err = runController(args)
 	case "version":
 		fmt.Println("tierlog", version)
 	case "help", "-h", "--help":

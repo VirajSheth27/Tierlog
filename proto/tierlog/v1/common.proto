@@ -47,6 +47,7 @@ message BrokerInfo {
   string admin_addr = 3;  // HTTP address for /metrics, /healthz, /failpoints
   uint64 incarnation = 4; // changes on every process restart
   bool fenced = 5;        // true when the controller considers the broker dead
+  string external_addr = 6; // optional address for clients outside the cluster network (e.g. the Docker host)
 }
 
 // EpochEntry marks the first offset written under a leader epoch.

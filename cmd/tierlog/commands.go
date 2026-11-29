@@ -41,9 +41,127 @@ func runTopic(args []string) error {
 	switch args[0] {
 	case "describe":
 		return runTopicDescribe(args[1:])
+	case "create":
+		return runTopicCreate(args[1:])
+	case "list":
+		return runTopicDescribe(args[1:])
 	default:
-		return fmt.Errorf("unknown topic subcommand %q (topic create arrives with the controller)", args[0])
+		return fmt.Errorf("unknown topic subcommand %q (want create, describe or list)", args[0])
 	}
+}
+
+func controllersFlag(fs *flag.FlagSet) *string {
+	return fs.String("controllers", os.Getenv("TIERLOG_CONTROLLERS"),
+		"comma-separated controller addresses (env TIERLOG_CONTROLLERS; default: ask the bootstrap broker)")
+}
+
+// controllerClient builds a controller client from --controllers, or from the
+// controller addresses a bootstrap broker reports.
+func controllerClient(ctx context.Context, pool *client.Pool, controllers, bootstrap string) (*client.ControllerClient, error) {
+	addrs := config.SplitList(controllers)
+	if len(addrs) == 0 {
+		// Ask a broker; it reports external controller addresses when this
+		// CLI runs outside the cluster network (e.g. on the Docker host).
+		m := client.NewMetadata(pool, config.SplitList(bootstrap))
+		if err := m.Refresh(ctx); err == nil {
+			addrs = m.ControllerAddrs()
+		}
+	}
+	if len(addrs) == 0 {
+		return nil, errors.New("no controller addresses: pass --controllers or set TIERLOG_CONTROLLERS")
+	}
+	return client.NewControllerClient(pool, addrs), nil
+}
+
+func runTopicCreate(args []string) error {
+	fs := flag.NewFlagSet("topic create", flag.ContinueOnError)
+	boot := bootstrapFlag(fs)
+	ctrls := controllersFlag(fs)
+	name := fs.String("name", "", "topic name (required)")
+	partitions := fs.Int("partitions", 1, "number of partitions")
+	rf := fs.Int("rf", 3, "replication factor")
+	minISR := fs.Int("min-isr", 0, "min in-sync replicas for acks=all (default 2 if rf >= 2, else 1)")
+	retention := fs.Duration("retention", 0, "total retention including object storage (0 = forever)")
+	retentionBytes := fs.Int64("retention-bytes", 0, "total retention by size (0 = unlimited)")
+	pos, rest := splitName(args)
+	if err := fs.Parse(rest); err != nil {
+		return err
+	}
+	if *name == "" {
+		*name = pos
+	}
+	if *name == "" {
+		return errors.New("--name is required")
+	}
+	ctx, cancel := signalCtx()
+	defer cancel()
+	pool := client.NewPool()
+	defer pool.Close()
+	cc, err := controllerClient(ctx, pool, *ctrls, *boot)
+	if err != nil {
+		return err
+	}
+	var resp *pb.CreateTopicResponse
+	err = cc.Call(ctx, func(ctx context.Context, cl pb.ControllerServiceClient) (*pb.Error, string, error) {
+		r, err := cl.CreateTopic(ctx, &pb.CreateTopicRequest{Name: *name, NumPartitions: int32(*partitions),
+			ReplicationFactor: int32(*rf), Config: &pb.TopicConfig{MinInsyncReplicas: int32(*minISR),
+				RetentionMs: retention.Milliseconds(), RetentionBytes: *retentionBytes}})
+		if err != nil {
+			return nil, "", err
+		}
+		resp = r
+		return r.Error, r.LeaderHint, nil
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Printf("created topic %s\n", *name)
+	tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "PART\tLEADER\tREPLICAS")
+	for _, p := range resp.Partitions {
+		fmt.Fprintf(tw, "%d\t%d\t%s\n", p.Partition, p.Leader, ids(p.Replicas))
+	}
+	return tw.Flush()
+}
+
+// ---- controller --------------------------------------------------------
+
+func runController(args []string) error {
+	if len(args) == 0 || args[0] != "status" {
+		return errors.New("usage: tierlog controller status [--controllers addrs]")
+	}
+	fs := flag.NewFlagSet("controller status", flag.ContinueOnError)
+	boot := bootstrapFlag(fs)
+	ctrls := controllersFlag(fs)
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	ctx, cancel := signalCtx()
+	defer cancel()
+	pool := client.NewPool()
+	defer pool.Close()
+	cc, err := controllerClient(ctx, pool, *ctrls, *boot)
+	if err != nil {
+		return err
+	}
+	tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "ADDRESS\tNODE\tSTATE\tTERM\tCOMMIT\tMETADATA_VERSION\tLEADER")
+	for _, addr := range cc.Addrs() {
+		conn, err := pool.Get(addr)
+		if err != nil {
+			fmt.Fprintf(tw, "%s\t-\tunreachable\t\t\t\t\n", addr)
+			continue
+		}
+		cctx, c2 := context.WithTimeout(ctx, 3*time.Second)
+		st, err := pb.NewControllerServiceClient(conn).ControllerStatus(cctx, &pb.ControllerStatusRequest{})
+		c2()
+		if err != nil {
+			fmt.Fprintf(tw, "%s\t-\tunreachable\t\t\t\t\n", addr)
+			continue
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%d\t%d\t%s\n", addr, st.NodeId, st.RaftState, st.Term, st.CommitIndex, st.MetadataVersion, st.LeaderAddr)
+	}
+	return tw.Flush()
 }
 
 func runTopicDescribe(args []string) error {

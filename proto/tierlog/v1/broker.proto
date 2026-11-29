@@ -94,4 +94,5 @@ message MetadataResponse {
   repeated PartitionState partitions = 3;
   repeated string controller_addrs = 4;
   uint64 metadata_version = 5;
+  repeated string external_controller_addrs = 6; // controller addresses for clients outside the cluster network
 }

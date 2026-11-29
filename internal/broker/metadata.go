@@ -23,6 +23,14 @@ type Snapshot struct {
 	Topics          map[string]*pb.TopicInfo
 	Partitions      map[TP]*pb.PartitionState
 	ControllerAddrs []string
+	// ExternalControllerAddrs are controller addresses for clients outside the cluster network.
+	ExternalControllerAddrs []string
+}
+
+// WithExternalControllers sets the external controller addresses and returns s.
+func (s *Snapshot) WithExternalControllers(addrs []string) *Snapshot {
+	s.ExternalControllerAddrs = addrs
+	return s
 }
 
 // NewSnapshot builds a snapshot from lists (as received from the controller).
@@ -72,7 +80,7 @@ func (s *Snapshot) ToMetadataResponse(topics []string) *pb.MetadataResponse {
 	for _, t := range topics {
 		want[t] = true
 	}
-	resp := &pb.MetadataResponse{MetadataVersion: s.Version, ControllerAddrs: s.ControllerAddrs}
+	resp := &pb.MetadataResponse{MetadataVersion: s.Version, ControllerAddrs: s.ControllerAddrs, ExternalControllerAddrs: s.ExternalControllerAddrs}
 	for _, b := range s.Brokers {
 		resp.Brokers = append(resp.Brokers, b)
 	}

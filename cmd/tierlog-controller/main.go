@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"tierlog/internal/config"
+	"tierlog/internal/controller"
 	"tierlog/internal/metrics"
 	"tierlog/internal/node"
 )
@@ -22,13 +23,21 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	_ = metrics.NewController(base.Registry)
-	base.Log.Info("controller started", "listen_addr", cfg.ListenAddr, "raft_addr", cfg.RaftAddr,
-		"peers", cfg.Peers, "session_timeout", cfg.SessionTimeout.String())
+	c, err := controller.New(controller.Options{
+		Config:     cfg,
+		Logger:     base.Log,
+		Metrics:    metrics.NewController(base.Registry),
+		Failpoints: base.Failpoints,
+	})
+	if err != nil {
+		base.Log.Error("controller start failed", "err", err)
+		os.Exit(1)
+	}
 
 	ctx, stop := node.SignalContext()
 	defer stop()
 	<-ctx.Done()
 	base.Log.Info("controller shutting down")
+	c.Stop()
 	_ = base.Admin.Close()
 }

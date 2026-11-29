@@ -1,14 +1,124 @@
-# TierLog local cluster.
+# TierLog local cluster: 3 controllers (Raft) + 3 brokers.
 #
-#   docker compose up -d --build        start the cluster (added in later milestones)
+#   docker compose up -d --build        start the cluster
 #   docker compose down -v              stop and wipe all data
+#
+# From the host, use the CLI with the external ports:
+#   export TIERLOG_BOOTSTRAP=localhost:19092     (PowerShell: $env:TIERLOG_BOOTSTRAP="localhost:19092")
+#   go run ./cmd/tierlog topic create orders --partitions 3 --rf 3
 #
 # Tool services (not started by `up`):
 #   docker compose run --rm buf         regenerate gRPC/protobuf code into gen/
 #   docker compose run --rm test        run `go test -race ./...` in Linux
+#
+# Tunables (override from the shell or a .env file):
+#   TIERLOG_SESSION_TIMEOUT, TIERLOG_HEARTBEAT_INTERVAL, TIERLOG_REPLICA_LAG_TIME_MAX,
+#   TIERLOG_SEGMENT_BYTES, TIERLOG_LOCAL_RETENTION, TIERLOG_LOG_LEVEL
 name: tierlog
 
+x-common-env: &common-env
+  TIERLOG_LOG_LEVEL: ${TIERLOG_LOG_LEVEL:-info}
+  TIERLOG_SESSION_TIMEOUT: ${TIERLOG_SESSION_TIMEOUT:-6s}
+  TIERLOG_HEARTBEAT_INTERVAL: ${TIERLOG_HEARTBEAT_INTERVAL:-1s}
+
+x-controller: &controller
+  build:
+    context: .
+    target: runtime
+  image: tierlog:dev
+  command: ["tierlog-controller"]
+  restart: unless-stopped
+
+x-controller-env: &controller-env
+  <<: *common-env
+  TIERLOG_PEERS: c1=controller-1:9094=controller-1:9093,c2=controller-2:9094=controller-2:9093,c3=controller-3:9094=controller-3:9093
+  TIERLOG_LISTEN_ADDR: ":9093"
+  TIERLOG_RAFT_ADDR: ":9094"
+  TIERLOG_ADMIN_ADDR: ":9200"
+  TIERLOG_DATA_DIR: /data
+
+x-broker: &broker
+  image: tierlog:dev
+  command: ["tierlog-broker"]
+  restart: unless-stopped
+  depends_on: [controller-1, controller-2, controller-3]
+
+x-broker-env: &broker-env
+  <<: *common-env
+  TIERLOG_CONTROLLERS: controller-1:9093,controller-2:9093,controller-3:9093
+  TIERLOG_EXTERNAL_CONTROLLERS: localhost:19093,localhost:29093,localhost:39093
+  TIERLOG_LISTEN_ADDR: ":9092"
+  TIERLOG_ADMIN_ADDR: ":9100"
+  TIERLOG_DATA_DIR: /data
+  TIERLOG_REPLICA_LAG_TIME_MAX: ${TIERLOG_REPLICA_LAG_TIME_MAX:-10s}
+  TIERLOG_SEGMENT_BYTES: ${TIERLOG_SEGMENT_BYTES:-1048576}
+  TIERLOG_LOCAL_RETENTION: ${TIERLOG_LOCAL_RETENTION:-60s}
+
 services:
+  controller-1:
+    <<: *controller
+    environment:
+      <<: *controller-env
+      TIERLOG_NODE_ID: c1
+      TIERLOG_ADVERTISED_ADDR: controller-1:9093
+      TIERLOG_RAFT_ADVERTISED_ADDR: controller-1:9094
+    ports: ["19093:9093", "19200:9200"]
+    volumes: [controller1-data:/data]
+
+  controller-2:
+    <<: *controller
+    environment:
+      <<: *controller-env
+      TIERLOG_NODE_ID: c2
+      TIERLOG_ADVERTISED_ADDR: controller-2:9093
+      TIERLOG_RAFT_ADVERTISED_ADDR: controller-2:9094
+    ports: ["29093:9093", "29200:9200"]
+    volumes: [controller2-data:/data]
+
+  controller-3:
+    <<: *controller
+    environment:
+      <<: *controller-env
+      TIERLOG_NODE_ID: c3
+      TIERLOG_ADVERTISED_ADDR: controller-3:9093
+      TIERLOG_RAFT_ADVERTISED_ADDR: controller-3:9094
+    ports: ["39093:9093", "39200:9200"]
+    volumes: [controller3-data:/data]
+
+  broker-1:
+    <<: *broker
+    environment:
+      <<: *broker-env
+      TIERLOG_ID: "1"
+      TIERLOG_ADVERTISED_ADDR: broker-1:9092
+      TIERLOG_ADVERTISED_ADMIN_ADDR: broker-1:9100
+      TIERLOG_EXTERNAL_ADDR: localhost:19092
+    ports: ["19092:9092", "19100:9100"]
+    volumes: [broker1-data:/data]
+
+  broker-2:
+    <<: *broker
+    environment:
+      <<: *broker-env
+      TIERLOG_ID: "2"
+      TIERLOG_ADVERTISED_ADDR: broker-2:9092
+      TIERLOG_ADVERTISED_ADMIN_ADDR: broker-2:9100
+      TIERLOG_EXTERNAL_ADDR: localhost:29092
+    ports: ["29092:9092", "29100:9100"]
+    volumes: [broker2-data:/data]
+
+  broker-3:
+    <<: *broker
+    environment:
+      <<: *broker-env
+      TIERLOG_ID: "3"
+      TIERLOG_ADVERTISED_ADDR: broker-3:9092
+      TIERLOG_ADVERTISED_ADMIN_ADDR: broker-3:9100
+      TIERLOG_EXTERNAL_ADDR: localhost:39092
+    ports: ["39092:9092", "39100:9100"]
+    volumes: [broker3-data:/data]
+
+  # ---- tools (docker compose run --rm <name>) ----
   buf:
     profiles: [tools]
     build:
@@ -32,5 +142,11 @@ services:
     command: ["go", "test", "-race", "-count=1", "./..."]
 
 volumes:
+  controller1-data:
+  controller2-data:
+  controller3-data:
+  broker1-data:
+  broker2-data:
+  broker3-data:
   gomodcache:
   gobuildcache:
