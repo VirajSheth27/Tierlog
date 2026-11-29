@@ -1,0 +1,25 @@
+# API keys — never commit these
+.env
+
+# Go build output
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+__debug_bin*
+/data/
+/tmp/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Editors and OS
+.vscode/
+.idea/
+

@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package tierlog.v1;
+
+option go_package = "tierlog/gen/tierlog/v1;tierlogv1";
+
+// ErrorCode is carried inside every response so that clients can react
+// (refresh metadata, retry, give up) without parsing strings.
+enum ErrorCode {
+  NONE = 0;
+  NOT_LEADER = 1;                       // this broker does not lead the partition
+  FENCED_LEADER_EPOCH = 2;              // request epoch is older than the broker's
+  UNKNOWN_LEADER_EPOCH = 3;             // request epoch is newer: broker metadata is behind
+  NOT_ENOUGH_REPLICAS = 4;              // acks=all refused before append: |ISR| < min ISR
+  NOT_ENOUGH_REPLICAS_AFTER_APPEND = 5; // appended, but ISR shrank / timed out before HW reached it
+  OFFSET_OUT_OF_RANGE = 6;
+  OFFSET_MOVED_TO_TIERED = 7;           // replica asked for data below the leader's local start
+  REQUEST_TIMED_OUT = 8;
+  CORRUPT_MESSAGE = 9;                  // CRC or framing check failed
+  UNKNOWN_TOPIC_OR_PARTITION = 10;
+  NOT_CONTROLLER = 11;                  // controller follower; see leader_hint
+  STALE_PARTITION_EPOCH = 12;           // conditional AlterPartition lost the race
+  ALREADY_COMMITTED = 13;               // remote segment range already recorded
+  INVALID_REQUEST = 14;
+  ILLEGAL_GENERATION = 15;              // consumer group generation is stale
+  UNKNOWN_MEMBER = 16;
+  REBALANCE_IN_PROGRESS = 17;
+  TOPIC_ALREADY_EXISTS = 18;
+  BROKER_NOT_AVAILABLE = 19;
+  OFFLINE_PARTITION = 20;               // no eligible leader in ISR
+  INTERNAL = 21;
+}
+
+message Error {
+  ErrorCode code = 1;
+  string message = 2;
+}
+
+message TopicPartition {
+  string topic = 1;
+  int32 partition = 2;
+}
+
+message BrokerInfo {
+  int32 id = 1;
+  string addr = 2;        // gRPC address used by clients and replicas
+  string admin_addr = 3;  // HTTP address for /metrics, /healthz, /failpoints
+  uint64 incarnation = 4; // changes on every process restart
+  bool fenced = 5;        // true when the controller considers the broker dead
+}
+
+// EpochEntry marks the first offset written under a leader epoch.
+message EpochEntry {
+  int32 epoch = 1;
+  int64 start_offset = 2;
+}
+
+enum RemoteSegmentState {
+  REMOTE_SEGMENT_STATE_UNSPECIFIED = 0;
+  COMMITTED = 1;
+  DELETING = 2;
+}
+
+// RemoteSegment describes one segment that lives in object storage.
+message RemoteSegment {
+  int64 base_offset = 1;
+  int64 end_offset = 2;          // last offset contained (inclusive)
+  string object_key = 3;         // key prefix; ".log" and ".index" are appended
+  int64 size_bytes = 4;          // size of the .log object
+  uint32 crc = 5;                // CRC32C of the whole .log object
+  repeated EpochEntry epochs = 6;
+  int64 max_timestamp_ms = 7;
+  RemoteSegmentState state = 8;
+}
+
+message PartitionState {
+  string topic = 1;
+  int32 partition = 2;
+  repeated int32 replicas = 3;
+  int32 leader = 4;              // -1 when offline
+  int32 leader_epoch = 5;
+  int32 partition_epoch = 6;     // bumped on every ISR/leader change (conditional updates)
+  repeated int32 isr = 7;
+  int64 remote_log_start_offset = 8; // -1 when nothing is tiered
+  int64 remote_end_offset = 9;       // last tiered offset (inclusive), -1 when nothing is tiered
+}
+
+message TopicConfig {
+  int32 min_insync_replicas = 1;
+  int64 retention_ms = 2;        // total retention (remote); <=0 means forever
+  int64 retention_bytes = 3;     // total retention by size; <=0 means unlimited
+}
+
+message TopicInfo {
+  string name = 1;
+  int32 num_partitions = 2;
+  int32 replication_factor = 3;
+  TopicConfig config = 4;
+}

@@ -1,0 +1,222 @@
+syntax = "proto3";
+
+package tierlog.v1;
+
+import "tierlog/v1/common.proto";
+
+option go_package = "tierlog/gen/tierlog/v1;tierlogv1";
+
+// ControllerService is served by each of the 3 controller nodes. Only the Raft
+// leader handles requests; followers answer NOT_CONTROLLER with leader_hint.
+service ControllerService {
+  // Broker lifecycle
+  rpc RegisterBroker(RegisterBrokerRequest) returns (RegisterBrokerResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc GetMetadata(GetMetadataRequest) returns (GetMetadataResponse);
+
+  // Topics and partitions
+  rpc CreateTopic(CreateTopicRequest) returns (CreateTopicResponse);
+  rpc AlterPartition(AlterPartitionRequest) returns (AlterPartitionResponse);
+
+  // Tiered storage
+  rpc CommitRemoteSegment(CommitRemoteSegmentRequest) returns (CommitRemoteSegmentResponse);
+  rpc ListRemoteSegments(ListRemoteSegmentsRequest) returns (ListRemoteSegmentsResponse);
+
+  // Consumer groups
+  rpc JoinGroup(JoinGroupRequest) returns (JoinGroupResponse);
+  rpc GroupHeartbeat(GroupHeartbeatRequest) returns (GroupHeartbeatResponse);
+  rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
+  rpc CommitOffsets(CommitOffsetsRequest) returns (CommitOffsetsResponse);
+  rpc FetchOffsets(FetchOffsetsRequest) returns (FetchOffsetsResponse);
+  rpc DescribeGroup(DescribeGroupRequest) returns (DescribeGroupResponse);
+
+  // Operations
+  rpc ControllerStatus(ControllerStatusRequest) returns (ControllerStatusResponse);
+}
+
+message RegisterBrokerRequest {
+  BrokerInfo broker = 1;
+}
+
+message RegisterBrokerResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  uint64 metadata_version = 3;
+}
+
+message HeartbeatRequest {
+  int32 broker_id = 1;
+  uint64 incarnation = 2;
+  uint64 metadata_version = 3;
+}
+
+message HeartbeatResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  uint64 metadata_version = 3;
+  bool fenced = 4; // broker must re-register
+}
+
+message GetMetadataRequest {
+  uint64 since_version = 1;
+}
+
+message GetMetadataResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  uint64 metadata_version = 3;
+  repeated BrokerInfo brokers = 4;
+  repeated TopicInfo topics = 5;
+  repeated PartitionState partitions = 6;
+}
+
+message CreateTopicRequest {
+  string name = 1;
+  int32 num_partitions = 2;
+  int32 replication_factor = 3;
+  TopicConfig config = 4;
+}
+
+message CreateTopicResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  repeated PartitionState partitions = 3;
+}
+
+message AlterPartitionRequest {
+  string topic = 1;
+  int32 partition = 2;
+  int32 broker_id = 3;       // must be the current leader
+  int32 leader_epoch = 4;    // must equal the current leader epoch
+  int32 partition_epoch = 5; // must equal the current partition epoch
+  repeated int32 new_isr = 6;
+}
+
+message AlterPartitionResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  PartitionState partition = 3;
+}
+
+message CommitRemoteSegmentRequest {
+  string topic = 1;
+  int32 partition = 2;
+  int32 broker_id = 3;
+  int32 leader_epoch = 4; // must equal the current leader epoch
+  RemoteSegment segment = 5;
+}
+
+message CommitRemoteSegmentResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  int64 remote_end_offset = 3;
+}
+
+message ListRemoteSegmentsRequest {
+  string topic = 1;
+  int32 partition = 2;
+}
+
+message ListRemoteSegmentsResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  repeated RemoteSegment segments = 3;
+}
+
+message PartitionAssignment {
+  string topic = 1;
+  repeated int32 partitions = 2;
+}
+
+message JoinGroupRequest {
+  string group = 1;
+  string member_id = 2; // empty on first join; coordinator assigns one
+  repeated string topics = 3;
+  int32 session_timeout_ms = 4;
+}
+
+message JoinGroupResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  string member_id = 3;
+  int32 generation = 4;
+  repeated PartitionAssignment assignment = 5;
+}
+
+message GroupHeartbeatRequest {
+  string group = 1;
+  string member_id = 2;
+  int32 generation = 3;
+}
+
+message GroupHeartbeatResponse {
+  Error error = 1; // REBALANCE_IN_PROGRESS tells the member to re-join
+  string leader_hint = 2;
+}
+
+message LeaveGroupRequest {
+  string group = 1;
+  string member_id = 2;
+}
+
+message LeaveGroupResponse {
+  Error error = 1;
+  string leader_hint = 2;
+}
+
+message PartitionOffset {
+  string topic = 1;
+  int32 partition = 2;
+  int64 offset = 3;
+}
+
+message CommitOffsetsRequest {
+  string group = 1;
+  string member_id = 2;
+  int32 generation = 3;
+  repeated PartitionOffset offsets = 4;
+}
+
+message CommitOffsetsResponse {
+  Error error = 1;
+  string leader_hint = 2;
+}
+
+message FetchOffsetsRequest {
+  string group = 1;
+  repeated TopicPartition partitions = 2; // empty = all committed
+}
+
+message FetchOffsetsResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  repeated PartitionOffset offsets = 3;
+}
+
+message DescribeGroupRequest {
+  string group = 1;
+}
+
+message GroupMember {
+  string member_id = 1;
+  repeated PartitionAssignment assignment = 2;
+}
+
+message DescribeGroupResponse {
+  Error error = 1;
+  string leader_hint = 2;
+  int32 generation = 3;
+  repeated GroupMember members = 4;
+  repeated PartitionOffset committed = 5;
+}
+
+message ControllerStatusRequest {}
+
+message ControllerStatusResponse {
+  string node_id = 1;
+  string raft_state = 2;
+  string leader_addr = 3; // gRPC address of the current leader
+  uint64 term = 4;
+  uint64 commit_index = 5;
+  uint64 metadata_version = 6;
+}

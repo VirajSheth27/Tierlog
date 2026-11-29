@@ -1,0 +1,36 @@
+# TierLog local cluster.
+#
+#   docker compose up -d --build        start the cluster (added in later milestones)
+#   docker compose down -v              stop and wipe all data
+#
+# Tool services (not started by `up`):
+#   docker compose run --rm buf         regenerate gRPC/protobuf code into gen/
+#   docker compose run --rm test        run `go test -race ./...` in Linux
+name: tierlog
+
+services:
+  buf:
+    profiles: [tools]
+    build:
+      context: .
+      target: protogen
+    volumes:
+      - .:/src
+    working_dir: /src
+    command: ["generate"]
+
+  test:
+    profiles: [tools]
+    image: golang:1.27
+    volumes:
+      - .:/src
+      - gomodcache:/go/pkg/mod
+      - gobuildcache:/root/.cache/go-build
+    working_dir: /src
+    environment:
+      CGO_ENABLED: "1"
+    command: ["go", "test", "-race", "-count=1", "./..."]
+
+volumes:
+  gomodcache:
+  gobuildcache:

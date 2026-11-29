@@ -1,0 +1,10 @@
+version: v2
+# Local plugins: the Docker "protogen" image installs protoc-gen-go and
+# protoc-gen-go-grpc, so no Buf Schema Registry access is needed.
+plugins:
+  - local: protoc-gen-go
+    out: gen
+    opt: paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: gen
+    opt: paths=source_relative

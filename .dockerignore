@@ -1,0 +1,10 @@
+.git
+bin/
+data/
+minio-data/
+*.exe
+*.test
+*.out
+.vscode/
+.idea/
+.env

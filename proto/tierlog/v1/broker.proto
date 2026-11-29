@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package tierlog.v1;
+
+import "tierlog/v1/common.proto";
+
+option go_package = "tierlog/gen/tierlog/v1;tierlogv1";
+
+// BrokerService is served by every broker. Clients use Produce/Fetch/ListOffsets/
+// Metadata; follower replicas use Fetch with replica_id >= 0.
+service BrokerService {
+  rpc Produce(ProduceRequest) returns (ProduceResponse);
+  rpc Fetch(FetchRequest) returns (FetchResponse);
+  rpc ListOffsets(ListOffsetsRequest) returns (ListOffsetsResponse);
+  rpc Metadata(MetadataRequest) returns (MetadataResponse);
+}
+
+message ProduceRequest {
+  string topic = 1;
+  int32 partition = 2;
+  int32 leader_epoch = 3; // -1 = do not check
+  int32 acks = 4;         // 1 = leader only, -1 = all in-sync replicas
+  int32 timeout_ms = 5;
+  bytes records = 6;      // one or more encoded record batches
+}
+
+message ProduceResponse {
+  Error error = 1;
+  int64 base_offset = 2;
+  int64 last_offset = 3;
+  int32 leader_epoch = 4;
+}
+
+message DivergingEpoch {
+  int32 epoch = 1;
+  int64 end_offset = 2;
+}
+
+message FetchRequest {
+  string topic = 1;
+  int32 partition = 2;
+  int64 offset = 3;
+  int32 max_bytes = 4;
+  int32 current_leader_epoch = 5; // -1 = do not check
+  int32 replica_id = 6;           // -1 for consumers, broker id for followers
+  int32 last_fetched_epoch = 7;   // followers: epoch of the last batch they hold (-1 if empty)
+  int32 max_wait_ms = 8;          // long poll when no data is available
+}
+
+message FetchResponse {
+  Error error = 1;
+  bytes records = 2;
+  int64 high_watermark = 3;
+  int64 log_end_offset = 4;
+  int64 log_start_offset = 5;   // earliest offset, possibly in object storage
+  int64 local_start_offset = 6; // earliest offset still on the leader's disk
+  DivergingEpoch diverging_epoch = 7;
+  int32 leader_epoch = 8;
+}
+
+enum OffsetSpec {
+  OFFSET_SPEC_UNSPECIFIED = 0;
+  EARLIEST = 1;
+  LATEST = 2;      // high watermark
+  LOCAL_START = 3;
+  TIMESTAMP = 4;
+}
+
+message ListOffsetsRequest {
+  string topic = 1;
+  int32 partition = 2;
+  OffsetSpec spec = 3;
+  int64 timestamp_ms = 4;
+  int32 current_leader_epoch = 5;
+}
+
+message ListOffsetsResponse {
+  Error error = 1;
+  int64 offset = 2;
+  int64 high_watermark = 3;
+  int64 log_end_offset = 4;
+  int64 log_start_offset = 5;
+  int64 local_start_offset = 6;
+  int32 leader_epoch = 7;
+}
+
+message MetadataRequest {
+  repeated string topics = 1; // empty = all topics
+}
+
+message MetadataResponse {
+  repeated BrokerInfo brokers = 1;
+  repeated TopicInfo topics = 2;
+  repeated PartitionState partitions = 3;
+  repeated string controller_addrs = 4;
+  uint64 metadata_version = 5;
+}
