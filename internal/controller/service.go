@@ -143,3 +143,38 @@ func parseUint(s string) (uint64, bool) {
 	}
 	return v, s != ""
 }
+
+func (s *service) CommitRemoteSegment(ctx context.Context, req *pb.CommitRemoteSegmentRequest) (*pb.CommitRemoteSegmentResponse, error) {
+	seg := req.Segment
+	if seg == nil {
+		return &pb.CommitRemoteSegmentResponse{Error: &pb.Error{Code: pb.ErrorCode_INVALID_REQUEST, Message: "missing segment"}}, nil
+	}
+	rec := RemoteSegRec{Base: seg.BaseOffset, End: seg.EndOffset, Key: seg.ObjectKey, Size: seg.SizeBytes,
+		CRC: seg.Crc, MaxTimestamp: seg.MaxTimestampMs}
+	for _, e := range seg.Epochs {
+		rec.Epochs = append(rec.Epochs, EpochRec{Epoch: e.Epoch, Start: e.StartOffset})
+	}
+	res, err := s.c.propose(ctx, &Command{Type: CmdCommitRemoteSegment, CommitRemote: &CommitRemoteCmd{
+		Topic: req.Topic, Partition: req.Partition, BrokerID: req.BrokerId, LeaderEpoch: req.LeaderEpoch, Segment: rec}})
+	resp := &pb.CommitRemoteSegmentResponse{}
+	resp.Error, resp.LeaderHint = s.errorOf(res, err)
+	if p, ok := s.c.fsm.Partition(req.Topic, req.Partition); ok {
+		resp.RemoteEndOffset = p.remoteEnd()
+	}
+	if resp.Error == nil {
+		s.c.m.RemoteSegmentsCommitted.Inc()
+	}
+	return resp, nil
+}
+
+func (s *service) ListRemoteSegments(_ context.Context, req *pb.ListRemoteSegmentsRequest) (*pb.ListRemoteSegmentsResponse, error) {
+	if !s.c.IsLeader() {
+		e, hint := s.notController()
+		return &pb.ListRemoteSegmentsResponse{Error: e, LeaderHint: hint}, nil
+	}
+	segs, ok := s.c.fsm.RemoteSegments(req.Topic, req.Partition)
+	if !ok {
+		return &pb.ListRemoteSegmentsResponse{Error: &pb.Error{Code: pb.ErrorCode_UNKNOWN_TOPIC_OR_PARTITION}}, nil
+	}
+	return &pb.ListRemoteSegmentsResponse{Segments: segs}, nil
+}

@@ -668,10 +668,8 @@ func (l *Log) DeleteOldestSegment(base int64) error {
 	if l.hw < newStart {
 		l.hw = newStart
 	}
-	if l.remoteStart < 0 {
-		// Without remote data the epoch history before newStart is irrelevant.
-		return l.epochs.TruncateFromStart(newStart)
-	}
+	// The epoch history is kept: deleted ranges usually live on in object
+	// storage, and divergence checks may still need their epochs.
 	return nil
 }
 

@@ -53,6 +53,15 @@ type Partition struct {
 	fetcherCancel context.CancelFunc
 	fetcherDone   chan struct{}
 
+	// Tiered storage view, from committed controller state (metadata and
+	// commit responses). Local deletion is gated on remoteEnd.
+	remoteEnd       int64 // last offset recorded in object storage, -1 = none
+	remoteStart     int64 // first readable remote offset, -1 = none
+	logStartFloor   int64 // offsets below this were removed by retention
+	remoteSegs      []*pb.RemoteSegment
+	remoteSegsEnd   int64 // remoteEnd when remoteSegs was fetched (-2 = never)
+	remoteSegsStart int64
+
 	purgatory *replication.Purgatory
 
 	// changed is closed (and replaced) whenever the log end or HW moves, to
@@ -66,6 +75,7 @@ func newPartition(tp TP, self int32, log *storage.Log, fp *failpoint.Registry) *
 		TP: tp, self: self, log: log, fp: fp,
 		leader: -1, leaderEpoch: -1, partitionEpoch: -1,
 		followers: map[int32]*replicaState{},
+		remoteEnd: -1, remoteStart: -1, remoteSegsEnd: -2,
 		purgatory: replication.NewPurgatory(log.HighWatermark()),
 		changed:   make(chan struct{}),
 	}
@@ -95,6 +105,12 @@ func (p *Partition) applyState(st *pb.PartitionState, minISR int, now time.Time)
 		return false, false // older than an ISR change we already applied
 	}
 	wasLeader, oldEpoch := p.isLeader, p.leaderEpoch
+	if st.RemoteEndOffset > p.remoteEnd {
+		p.remoteEnd = st.RemoteEndOffset
+	}
+	p.remoteStart = st.RemoteLogStartOffset
+	p.logStartFloor = st.LogStartOffset
+	p.log.SetRemoteLogStart(st.RemoteLogStartOffset)
 	p.leader = st.Leader
 	p.leaderEpoch = st.LeaderEpoch
 	if st.PartitionEpoch != p.partitionEpoch {
@@ -410,3 +426,41 @@ func (p *Partition) Log() *storage.Log { return p.log }
 
 // IsLeader reports whether this broker currently leads the partition.
 func (p *Partition) IsLeader() bool { return p.view().isLeader }
+
+// tierState returns the committed tiered-storage view.
+func (p *Partition) tierState() (remoteEnd, remoteStart, logStartFloor int64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.remoteEnd, p.remoteStart, p.logStartFloor
+}
+
+// setRemoteEnd records a remote end confirmed by the controller.
+func (p *Partition) setRemoteEnd(end int64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if end > p.remoteEnd {
+		p.remoteEnd = end
+	}
+	if p.remoteStart < 0 && end >= 0 {
+		// First tiered segment: older offsets are readable remotely from now on.
+		p.remoteStart = p.logStartFloor
+		p.log.SetRemoteLogStart(p.remoteStart)
+	}
+}
+
+// bootstrapFromLeader restarts an empty log at the leader's local start
+// offset (the data below it lives in object storage), if still a follower
+// in fetchEpoch.
+func (p *Partition) bootstrapFromLeader(localStart int64, epochs []storage.EpochEntry, fetchEpoch int32) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.isLeader || p.leaderEpoch != fetchEpoch {
+		return errNotLeader
+	}
+	if err := p.log.TruncateFullyAndStartAt(localStart, epochs); err != nil {
+		return err
+	}
+	p.log.SetRemoteLogStart(p.remoteStart)
+	p.signal()
+	return nil
+}

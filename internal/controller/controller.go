@@ -24,6 +24,7 @@ import (
 	"tierlog/internal/config"
 	"tierlog/internal/failpoint"
 	"tierlog/internal/metrics"
+	"tierlog/internal/objstore"
 )
 
 // Options configures a controller node.
@@ -32,6 +33,8 @@ type Options struct {
 	Logger     *slog.Logger
 	Metrics    *metrics.Controller
 	Failpoints *failpoint.Registry
+	// Store is the object store for retention and orphan cleanup (nil = tiering off).
+	Store objstore.Store
 	// RaftLogOutput receives hashicorp/raft's own JSON logs (stderr when nil,
 	// io.Discard to silence).
 	RaftLogOutput io.Writer
@@ -39,11 +42,12 @@ type Options struct {
 
 // Controller is one node of the controller quorum.
 type Controller struct {
-	cfg   *config.Controller
-	log   *slog.Logger
-	m     *metrics.Controller
-	fp    *failpoint.Registry
-	peers map[string]config.Peer
+	cfg     *config.Controller
+	log     *slog.Logger
+	m       *metrics.Controller
+	fp      *failpoint.Registry
+	objects objstore.Store
+	peers   map[string]config.Peer
 
 	fsm       *FSM
 	raft      *raft.Raft
@@ -84,7 +88,8 @@ func New(opts Options) (*Controller, error) {
 	}
 	c := &Controller{
 		cfg: cfg, log: opts.Logger, m: opts.Metrics, fp: opts.Failpoints,
-		peers: map[string]config.Peer{}, fsm: NewFSM(),
+		objects: opts.Store,
+		peers:   map[string]config.Peer{}, fsm: NewFSM(),
 		lastHeartbeat: map[int32]time.Time{}, stopCh: make(chan struct{}),
 	}
 	for _, p := range peerList {
@@ -165,7 +170,7 @@ func New(opts Options) (*Controller, error) {
 	}
 	c.grpcSrv = grpc.NewServer()
 	pb.RegisterControllerServiceServer(c.grpcSrv, &service{c: c})
-	c.wg.Add(4)
+	c.wg.Add(5)
 	go func() {
 		defer c.wg.Done()
 		if err := c.grpcSrv.Serve(c.lis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
@@ -175,6 +180,7 @@ func New(opts Options) (*Controller, error) {
 	go c.leadershipLoop()
 	go c.metricsLoop()
 	go c.livenessLoop()
+	go c.tieringLoops()
 	c.log.Info("controller started", "node_id", cfg.NodeID, "grpc", c.lis.Addr().String(), "raft", cfg.RaftAddr)
 	return c, nil
 }

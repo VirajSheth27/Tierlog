@@ -2,14 +2,17 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"tierlog/internal/config"
 	"tierlog/internal/controller"
 	"tierlog/internal/metrics"
 	"tierlog/internal/node"
+	"tierlog/internal/objstore"
 )
 
 func main() {
@@ -23,11 +26,21 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	var store objstore.Store
+	if cfg.S3.Enabled {
+		s3, err := objstore.Connect(context.Background(), cfg.S3, 2*time.Minute)
+		if err != nil {
+			base.Log.Error("object storage unavailable", "err", err)
+			os.Exit(1)
+		}
+		store = s3
+	}
 	c, err := controller.New(controller.Options{
 		Config:     cfg,
 		Logger:     base.Log,
 		Metrics:    metrics.NewController(base.Registry),
 		Failpoints: base.Failpoints,
+		Store:      store,
 	})
 	if err != nil {
 		base.Log.Error("controller start failed", "err", err)

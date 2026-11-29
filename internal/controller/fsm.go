@@ -47,12 +47,22 @@ type PartitionRec struct {
 	LeaderEpoch    int32   `json:"leader_epoch"`
 	PartitionEpoch int32   `json:"partition_epoch"`
 	ISR            []int32 `json:"isr"`
+	// Remote lists the segments recorded in object storage, ordered by base offset.
+	Remote []*RemoteSegRec `json:"remote,omitempty"`
+	// LogStartOffset is the earliest retained offset (advanced by retention).
+	LogStartOffset int64 `json:"log_start_offset"`
 }
 
 func (p *PartitionRec) clone() *PartitionRec {
 	c := *p
 	c.Replicas = append([]int32(nil), p.Replicas...)
 	c.ISR = append([]int32(nil), p.ISR...)
+	c.Remote = make([]*RemoteSegRec, len(p.Remote))
+	for i, r := range p.Remote {
+		cc := *r
+		cc.Epochs = append([]EpochRec(nil), r.Epochs...)
+		c.Remote[i] = &cc
+	}
 	return &c
 }
 
@@ -81,6 +91,10 @@ const (
 	CmdCreateTopic    = "create_topic"
 	CmdAlterPartition = "alter_partition"
 	CmdFenceBroker    = "fence_broker"
+
+	CmdCommitRemoteSegment = "commit_remote_segment"
+	CmdMarkRemoteDeleting  = "mark_remote_deleting"
+	CmdRemoveRemote        = "remove_remote_segments"
 )
 
 // Command is one Raft log entry. Exactly one payload field is set.
@@ -90,6 +104,8 @@ type Command struct {
 	CreateTopic    *TopicRec          `json:"create_topic,omitempty"`
 	AlterPartition *AlterPartitionCmd `json:"alter_partition,omitempty"`
 	FenceBroker    *FenceBrokerCmd    `json:"fence_broker,omitempty"`
+	CommitRemote   *CommitRemoteCmd   `json:"commit_remote,omitempty"`
+	RemoteKeys     *RemoteKeysCmd     `json:"remote_keys,omitempty"`
 }
 
 // AlterPartitionCmd is a conditional ISR change requested by a leader.
@@ -155,6 +171,12 @@ func (f *FSM) applyLocked(cmd *Command) *ApplyResult {
 		return f.applyAlterPartition(cmd.AlterPartition)
 	case CmdFenceBroker:
 		return f.applyFenceBroker(cmd.FenceBroker)
+	case CmdCommitRemoteSegment:
+		return f.applyCommitRemote(cmd.CommitRemote)
+	case CmdMarkRemoteDeleting:
+		return f.applyMarkDeleting(cmd.RemoteKeys)
+	case CmdRemoveRemote:
+		return f.applyRemoveRemote(cmd.RemoteKeys)
 	default:
 		return fail(pb.ErrorCode_INVALID_REQUEST, "unknown command %q", cmd.Type)
 	}
@@ -471,7 +493,7 @@ func topicToProto(t *TopicRec) *pb.TopicInfo {
 func partitionToProto(p *PartitionRec) *pb.PartitionState {
 	return &pb.PartitionState{Topic: p.Topic, Partition: p.Partition, Replicas: append([]int32(nil), p.Replicas...),
 		Leader: p.Leader, LeaderEpoch: p.LeaderEpoch, PartitionEpoch: p.PartitionEpoch, Isr: append([]int32(nil), p.ISR...),
-		RemoteLogStartOffset: -1, RemoteEndOffset: -1}
+		RemoteLogStartOffset: p.remoteStart(), RemoteEndOffset: p.remoteEnd(), LogStartOffset: p.LogStartOffset}
 }
 
 // ---- snapshots -----------------------------------------------------------

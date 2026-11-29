@@ -531,6 +531,7 @@ type PartitionState struct {
 	Isr                  []int32                `protobuf:"varint,7,rep,packed,name=isr,proto3" json:"isr,omitempty"`
 	RemoteLogStartOffset int64                  `protobuf:"varint,8,opt,name=remote_log_start_offset,json=remoteLogStartOffset,proto3" json:"remote_log_start_offset,omitempty"` // -1 when nothing is tiered
 	RemoteEndOffset      int64                  `protobuf:"varint,9,opt,name=remote_end_offset,json=remoteEndOffset,proto3" json:"remote_end_offset,omitempty"`                  // last tiered offset (inclusive), -1 when nothing is tiered
+	LogStartOffset       int64                  `protobuf:"varint,10,opt,name=log_start_offset,json=logStartOffset,proto3" json:"log_start_offset,omitempty"`                    // earliest retained offset; data below it was removed by retention
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -624,6 +625,13 @@ func (x *PartitionState) GetRemoteLogStartOffset() int64 {
 func (x *PartitionState) GetRemoteEndOffset() int64 {
 	if x != nil {
 		return x.RemoteEndOffset
+	}
+	return 0
+}
+
+func (x *PartitionState) GetLogStartOffset() int64 {
+	if x != nil {
+		return x.LogStartOffset
 	}
 	return 0
 }
@@ -793,7 +801,7 @@ const file_tierlog_v1_common_proto_rawDesc = "" +
 	"\x03crc\x18\x05 \x01(\rR\x03crc\x12.\n" +
 	"\x06epochs\x18\x06 \x03(\v2\x16.tierlog.v1.EpochEntryR\x06epochs\x12(\n" +
 	"\x10max_timestamp_ms\x18\a \x01(\x03R\x0emaxTimestampMs\x124\n" +
-	"\x05state\x18\b \x01(\x0e2\x1e.tierlog.v1.RemoteSegmentStateR\x05state\"\xb9\x02\n" +
+	"\x05state\x18\b \x01(\x0e2\x1e.tierlog.v1.RemoteSegmentStateR\x05state\"\xe3\x02\n" +
 	"\x0ePartitionState\x12\x14\n" +
 	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x1c\n" +
 	"\tpartition\x18\x02 \x01(\x05R\tpartition\x12\x1a\n" +
@@ -803,7 +811,9 @@ const file_tierlog_v1_common_proto_rawDesc = "" +
 	"\x0fpartition_epoch\x18\x06 \x01(\x05R\x0epartitionEpoch\x12\x10\n" +
 	"\x03isr\x18\a \x03(\x05R\x03isr\x125\n" +
 	"\x17remote_log_start_offset\x18\b \x01(\x03R\x14remoteLogStartOffset\x12*\n" +
-	"\x11remote_end_offset\x18\t \x01(\x03R\x0fremoteEndOffset\"\x89\x01\n" +
+	"\x11remote_end_offset\x18\t \x01(\x03R\x0fremoteEndOffset\x12(\n" +
+	"\x10log_start_offset\x18\n" +
+	" \x01(\x03R\x0elogStartOffset\"\x89\x01\n" +
 	"\vTopicConfig\x12.\n" +
 	"\x13min_insync_replicas\x18\x01 \x01(\x05R\x11minInsyncReplicas\x12!\n" +
 	"\fretention_ms\x18\x02 \x01(\x03R\vretentionMs\x12'\n" +

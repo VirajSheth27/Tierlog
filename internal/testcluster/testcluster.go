@@ -22,6 +22,7 @@ import (
 	"tierlog/internal/failpoint"
 	"tierlog/internal/logging"
 	"tierlog/internal/metrics"
+	"tierlog/internal/objstore"
 )
 
 // Options configures a test cluster. Zero values get test-friendly defaults.
@@ -38,6 +39,10 @@ type Options struct {
 	ExtraControllerArgs []string
 	// Verbose sends node logs to stderr (otherwise discarded).
 	Verbose bool
+	// Store is shared by all nodes (default: a fresh in-memory store).
+	Store objstore.Store
+	// NoTiering disables tiered storage entirely.
+	NoTiering bool
 }
 
 func (o *Options) defaults() {
@@ -48,7 +53,7 @@ func (o *Options) defaults() {
 		o.Brokers = 3
 	}
 	if o.SessionTimeout == 0 {
-		o.SessionTimeout = 2 * time.Second
+		o.SessionTimeout = 3 * time.Second
 	}
 	if o.HeartbeatInterval == 0 {
 		o.HeartbeatInterval = 200 * time.Millisecond
@@ -61,6 +66,9 @@ func (o *Options) defaults() {
 	}
 	if o.LocalRetention == 0 {
 		o.LocalRetention = time.Hour
+	}
+	if o.Store == nil && !o.NoTiering {
+		o.Store = objstore.NewMemory()
 	}
 }
 
@@ -205,6 +213,7 @@ func (c *Cluster) StartController(i int) {
 		Metrics:       n.Metrics,
 		Failpoints:    n.Failpoints,
 		RaftLogOutput: w,
+		Store:         c.opts.Store,
 	})
 	if err != nil {
 		c.t.Fatalf("start controller %d: %v", i, err)
@@ -233,6 +242,7 @@ func (c *Cluster) StartBroker(i int) {
 		Logger:     logging.New(w, "debug", "role", "broker", "node_id", n.Cfg.ID),
 		Metrics:    n.Metrics,
 		Failpoints: n.Failpoints,
+		Store:      c.opts.Store,
 	})
 	if err != nil {
 		c.t.Fatalf("broker %d: %v", i, err)
@@ -429,4 +439,46 @@ func (c *Cluster) Close() {
 		c.StopController(i)
 	}
 	c.pool.Close()
+}
+
+// Store returns the object store shared by the cluster (nil if tiering is off).
+func (c *Cluster) Store() objstore.Store { return c.opts.Store }
+
+// CreateTopicWithConfig creates a topic with explicit retention settings.
+func (c *Cluster) CreateTopicWithConfig(ctx context.Context, name string, partitions, rf int, cfg *pb.TopicConfig) []*pb.PartitionState {
+	c.t.Helper()
+	var resp *pb.CreateTopicResponse
+	err := c.ctrl.Call(ctx, func(ctx context.Context, cl pb.ControllerServiceClient) (*pb.Error, string, error) {
+		r, err := cl.CreateTopic(ctx, &pb.CreateTopicRequest{Name: name, NumPartitions: int32(partitions),
+			ReplicationFactor: int32(rf), Config: cfg})
+		if err != nil {
+			return nil, "", err
+		}
+		resp = r
+		return r.Error, r.LeaderHint, nil
+	})
+	if err != nil {
+		c.t.Fatalf("create topic %s: %v", name, err)
+	}
+	c.WaitFor(10*time.Second, "brokers applied topic "+name, func() bool {
+		for _, p := range resp.Partitions {
+			for _, id := range p.Replicas {
+				if n := c.BrokerByID(id); n != nil && n.B != nil && n.B.Partition(broker.TP{Topic: name, Partition: p.Partition}) == nil {
+					return false
+				}
+			}
+		}
+		return true
+	})
+	return resp.Partitions
+}
+
+// RemoteSegments returns the controller leader's remote segment list.
+func (c *Cluster) RemoteSegments(topic string, partition int32) []*pb.RemoteSegment {
+	i := c.LeaderController()
+	if i < 0 {
+		return nil
+	}
+	segs, _ := c.Controllers[i].C.FSM().RemoteSegments(topic, partition)
+	return segs
 }

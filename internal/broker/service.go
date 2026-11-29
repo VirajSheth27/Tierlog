@@ -159,15 +159,21 @@ func (s *service) Fetch(ctx context.Context, req *pb.FetchRequest) (*pb.FetchRes
 			return resp, nil
 		}
 		// Consumers never see data beyond the high watermark.
+		source := metrics.SourceLocal
 		data, err := p.log.Read(req.Offset, maxBytes, resp.HighWatermark)
+		if errors.Is(err, storage.ErrBelowLocalStart) {
+			// Older than the local log: serve it transparently from object storage.
+			source = metrics.SourceRemote
+			data, err = s.b.remoteRead(ctx, p, req.Offset, maxBytes, resp.HighWatermark)
+		}
 		if err != nil {
 			resp.Error = stateError(err)
 			return resp, nil
 		}
 		if len(data) > 0 || wait <= 0 || time.Now().After(deadline) {
 			resp.Records = data
-			s.b.m.FetchBytes.WithLabelValues(req.Topic, metrics.SourceLocal, metrics.KindConsumer).Add(float64(len(data)))
-			s.b.m.FetchLatency.WithLabelValues(metrics.SourceLocal).Observe(time.Since(start).Seconds())
+			s.b.m.FetchBytes.WithLabelValues(req.Topic, source, metrics.KindConsumer).Add(float64(len(data)))
+			s.b.m.FetchLatency.WithLabelValues(source).Observe(time.Since(start).Seconds())
 			return resp, nil
 		}
 		timer := time.NewTimer(time.Until(deadline))

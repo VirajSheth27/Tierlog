@@ -19,7 +19,9 @@ import (
 	"tierlog/internal/config"
 	"tierlog/internal/failpoint"
 	"tierlog/internal/metrics"
+	"tierlog/internal/objstore"
 	"tierlog/internal/storage"
+	"tierlog/internal/tiered"
 )
 
 // Deps are the broker's injected collaborators. Tests create one set per
@@ -28,6 +30,8 @@ type Deps struct {
 	Logger     *slog.Logger
 	Metrics    *metrics.Broker
 	Failpoints *failpoint.Registry
+	// Store is the object store for tiered segments (nil = tiering disabled).
+	Store objstore.Store
 }
 
 // Broker is a running TierLog broker.
@@ -38,6 +42,9 @@ type Broker struct {
 	m    *metrics.Broker
 	fp   *failpoint.Registry
 	self *pb.BrokerInfo
+
+	store  objstore.Store
+	reader *tiered.Reader
 
 	meta atomic.Pointer[Snapshot]
 
@@ -76,6 +83,15 @@ func New(cfg *config.Broker, deps Deps) (*Broker, error) {
 		stopCh:     make(chan struct{}),
 	}
 	b.meta.Store(NewSnapshot(0, nil, nil, nil, nil))
+	if deps.Store != nil {
+		cache, err := tiered.NewCache(filepath.Join(cfg.DataDir, "remote-cache"), cfg.RemoteCacheBytes)
+		if err != nil {
+			return nil, fmt.Errorf("remote cache: %w", err)
+		}
+		b.store = deps.Store
+		b.reader = &tiered.Reader{Store: deps.Store, Cache: cache, ChunkSize: int64(cfg.RemoteChunkBytes),
+			OnHit: b.m.RemoteCacheHits.Inc, OnMiss: b.m.RemoteCacheMisses.Inc}
+	}
 	return b, nil
 }
 
@@ -113,6 +129,10 @@ func (b *Broker) Start() error {
 		b.lastControllerOK.Store(time.Now().UnixNano())
 		b.wg.Add(1)
 		go b.controllerLoop()
+		if b.store != nil {
+			b.wg.Add(1)
+			go b.tierLoop()
+		}
 	}
 	b.wg.Add(1)
 	go b.maintenanceLoop()
@@ -274,6 +294,11 @@ func (b *Broker) updateGauges() {
 			b.m.PartitionUnderReplicated.WithLabelValues(t, pn).Set(under)
 			for id, lag := range p.replicaLags() {
 				b.m.ReplicaLagOffsets.WithLabelValues(t, pn, metrics.P(id)).Set(float64(lag))
+			}
+			if b.store != nil {
+				rb, rn := b.remoteSizes(p)
+				b.m.StorageBytes.WithLabelValues(t, pn, metrics.TierRemote).Set(float64(rb))
+				b.m.Segments.WithLabelValues(t, pn, metrics.TierRemote).Set(float64(rn))
 			}
 		}
 		var bytes int64

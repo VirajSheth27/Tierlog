@@ -84,6 +84,7 @@ message PartitionState {
   repeated int32 isr = 7;
   int64 remote_log_start_offset = 8; // -1 when nothing is tiered
   int64 remote_end_offset = 9;       // last tiered offset (inclusive), -1 when nothing is tiered
+  int64 log_start_offset = 10;       // earliest retained offset; data below it was removed by retention
 }
 
 message TopicConfig {

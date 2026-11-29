@@ -113,6 +113,20 @@ func (b *Broker) runFetcher(ctx context.Context, p *Partition, leader int32, epo
 					log.Warn("truncated to leader log end", "offset", resp.LogEndOffset, "bytes", n, "err", terr)
 					continue
 				}
+			case pb.ErrorCode_OFFSET_MOVED_TO_TIERED:
+				// We need data the leader only has in object storage (new or
+				// wiped replica, or one that fell far behind). Do not copy the
+				// tiered history: restart our log at the leader's local start.
+				bctx, bcancel := context.WithTimeout(ctx, 10*time.Second)
+				epochs := b.bootstrapEpochs(bctx, p, resp.LocalStartOffset)
+				bcancel()
+				if err := p.bootstrapFromLeader(resp.LocalStartOffset, epochs, epoch); err != nil {
+					log.Warn("bootstrap from leader failed", "err", err)
+				} else {
+					log.Info("bootstrapped replica at the leader's local log start; tiered history is not copied",
+						"local_start", resp.LocalStartOffset, "seeded_epochs", len(epochs))
+				}
+				continue
 			case pb.ErrorCode_NOT_LEADER, pb.ErrorCode_FENCED_LEADER_EPOCH, pb.ErrorCode_UNKNOWN_LEADER_EPOCH,
 				pb.ErrorCode_UNKNOWN_TOPIC_OR_PARTITION:
 				b.requestMetadataRefresh()

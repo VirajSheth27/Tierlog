@@ -177,6 +177,7 @@ func (c *Common) validate() error {
 
 // S3 holds object storage settings (MinIO or any S3-compatible service).
 type S3 struct {
+	Enabled   bool
 	Endpoint  string
 	Bucket    string
 	AccessKey string
@@ -186,6 +187,7 @@ type S3 struct {
 }
 
 func (s *S3) bind(b *binder) {
+	b.Bool(&s.Enabled, "tiering", true, "enable tiered storage in S3-compatible object storage")
 	b.String(&s.Endpoint, "s3-endpoint", "localhost:9000", "S3-compatible endpoint host:port")
 	b.String(&s.Bucket, "s3-bucket", "tierlog", "bucket for tiered segments")
 	b.String(&s.AccessKey, "s3-access-key", "minioadmin", "S3 access key")

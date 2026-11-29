@@ -199,8 +199,19 @@ func (c *Consumer) ListOffset(ctx context.Context, tp TopicPartition, spec pb.Of
 // ListOffsets returns the full ListOffsets response from the partition leader.
 func (c *Consumer) ListOffsets(ctx context.Context, tp TopicPartition, spec pb.OffsetSpec, tsMs int64) (*pb.ListOffsetsResponse, error) {
 	var lastErr error
-	for attempt := 0; attempt < 3; attempt++ {
+	// Retry through leader changes (a failover takes about one session timeout).
+	deadline := time.Now().Add(30 * time.Second)
+	backoff := 50 * time.Millisecond
+	for attempt := 0; time.Now().Before(deadline); attempt++ {
 		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(backoff):
+			}
+			if backoff < time.Second {
+				backoff *= 2
+			}
 			_ = c.meta.Refresh(ctx)
 		}
 		addr, epoch, err := c.meta.Leader(tp.Topic, tp.Partition)
@@ -223,7 +234,7 @@ func (c *Consumer) ListOffsets(ctx context.Context, tp TopicPartition, spec pb.O
 		}
 		if perr := client.FromProto(resp.Error); perr != nil {
 			lastErr = perr
-			if client.NeedsMetadataRefresh(perr) {
+			if client.NeedsMetadataRefresh(perr) || client.IsTransient(perr) {
 				continue
 			}
 			return nil, perr

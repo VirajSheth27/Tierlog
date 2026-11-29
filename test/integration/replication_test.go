@@ -27,14 +27,15 @@ func replicaBytes(t *testing.T, l *storage.Log) []byte {
 }
 
 // waitReplicasIdentical waits until every live replica of tp has the same
-// LEO and byte-identical log, and the leader's HW equals that LEO.
+// LEO and byte-identical data over the range all replicas still hold
+// locally (with tiering, each replica deletes old segments on its own
+// schedule), and the leader's HW equals that LEO.
 func waitReplicasIdentical(t *testing.T, c *testcluster.Cluster, ctx context.Context, topic string, part int32) int64 {
 	t.Helper()
 	st := c.Partition(ctx, topic, part)
 	var leo int64
 	c.WaitFor(20*time.Second, fmt.Sprintf("replicas of %s-%d identical", topic, part), func() bool {
-		var ref []byte
-		leo = -1
+		var logs []*storage.Log
 		for _, id := range st.Replicas {
 			n := c.BrokerByID(id)
 			if n.B == nil {
@@ -44,12 +45,26 @@ func waitReplicasIdentical(t *testing.T, c *testcluster.Cluster, ctx context.Con
 			if p == nil {
 				return false
 			}
-			data := replicaBytes(t, p.Log())
+			logs = append(logs, p.Log())
+		}
+		common := int64(0)
+		for _, l := range logs {
+			if ls := l.LocalStartOffset(); ls > common {
+				common = ls
+			}
+		}
+		var ref []byte
+		leo = -1
+		for _, l := range logs {
+			data, err := l.Read(common, 64<<20, l.LogEndOffset())
+			if err != nil {
+				return false // a segment was deleted under us; try again
+			}
 			if leo == -1 {
-				ref, leo = data, p.Log().LogEndOffset()
+				ref, leo = data, l.LogEndOffset()
 				continue
 			}
-			if p.Log().LogEndOffset() != leo || !bytes.Equal(data, ref) {
+			if l.LogEndOffset() != leo || !bytes.Equal(data, ref) {
 				return false
 			}
 		}
