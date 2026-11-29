@@ -77,6 +77,7 @@ type State struct {
 	Brokers    map[int32]*BrokerRec     `json:"brokers"`
 	Topics     map[string]*TopicRec     `json:"topics"`
 	Partitions map[string]*PartitionRec `json:"partitions"`
+	Groups     map[string]*GroupRec     `json:"groups,omitempty"`
 }
 
 func newState() *State {
@@ -106,6 +107,8 @@ type Command struct {
 	FenceBroker    *FenceBrokerCmd    `json:"fence_broker,omitempty"`
 	CommitRemote   *CommitRemoteCmd   `json:"commit_remote,omitempty"`
 	RemoteKeys     *RemoteKeysCmd     `json:"remote_keys,omitempty"`
+	BumpGroup      *BumpGroupCmd      `json:"bump_group,omitempty"`
+	CommitGroup    *CommitGroupCmd    `json:"commit_group,omitempty"`
 }
 
 // AlterPartitionCmd is a conditional ISR change requested by a leader.
@@ -125,6 +128,8 @@ type ApplyResult struct {
 	Partitions []*PartitionRec
 	// Elections counts partition leader elections performed by the command.
 	Elections int
+	// Generation is the group generation after a group command.
+	Generation int32
 }
 
 func fail(code pb.ErrorCode, format string, args ...any) *ApplyResult {
@@ -177,6 +182,10 @@ func (f *FSM) applyLocked(cmd *Command) *ApplyResult {
 		return f.applyMarkDeleting(cmd.RemoteKeys)
 	case CmdRemoveRemote:
 		return f.applyRemoveRemote(cmd.RemoteKeys)
+	case CmdBumpGroup:
+		return f.applyBumpGroup(cmd.BumpGroup)
+	case CmdCommitGroup:
+		return f.applyCommitGroup(cmd.CommitGroup)
 	default:
 		return fail(pb.ErrorCode_INVALID_REQUEST, "unknown command %q", cmd.Type)
 	}

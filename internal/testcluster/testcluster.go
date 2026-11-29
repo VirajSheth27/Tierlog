@@ -7,10 +7,12 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math/rand"
 	"net"
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -99,15 +101,35 @@ type Cluster struct {
 	ctrl        *client.ControllerClient
 }
 
-// FreePort returns a localhost port that was free a moment ago.
+var (
+	portMu   sync.Mutex
+	portRand = rand.New(rand.NewSource(time.Now().UnixNano() ^ int64(os.Getpid())))
+	usedPort = map[int]bool{}
+)
+
+// FreePort returns a localhost port that was free a moment ago. Ports are
+// drawn from 20000-32767, below the OS ephemeral range (Linux 32768+,
+// Windows 49152+), so listeners on ":0" in other test processes can never be
+// handed a port this cluster is about to bind.
 func FreePort(t testing.TB) int {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	portMu.Lock()
+	defer portMu.Unlock()
+	for attempt := 0; attempt < 1000; attempt++ {
+		port := 20000 + portRand.Intn(12768)
+		if usedPort[port] {
+			continue
+		}
+		l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+		if err != nil {
+			continue
+		}
+		l.Close()
+		usedPort[port] = true
+		return port
 	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port
+	t.Fatal("no free port found")
+	return 0
 }
 
 // New starts a cluster and waits until a controller leader exists and every

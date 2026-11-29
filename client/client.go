@@ -337,3 +337,23 @@ func (m *Metadata) UsingExternalAddrs() bool {
 	defer m.mu.RUnlock()
 	return m.useExternal
 }
+
+// RefreshWithRetry loads metadata, retrying a few times (with backoff) so a
+// client starting during a transient network hiccup or broker restart does
+// not fail immediately.
+func (m *Metadata) RefreshWithRetry(ctx context.Context, attempts int) error {
+	var err error
+	backoff := 200 * time.Millisecond
+	for i := 0; i < attempts; i++ {
+		if err = m.Refresh(ctx); err == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(backoff):
+		}
+		backoff *= 2
+	}
+	return err
+}

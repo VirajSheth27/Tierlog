@@ -179,11 +179,12 @@ func TestCrashBeforeCommitLeavesOrphanButLosesNothing(t *testing.T) {
 	acked := produceN(t, ctx, c, "crash", 0, 200)
 	c.WaitFor(20*time.Second, "leader crashed at the failpoint", func() bool { return c.Brokers[leaderIdx].B == nil })
 	// Its uploaded objects are orphans: they exist, but nothing references them.
-	orphans := unreferencedObjects(t, c, "crash")
-	if len(orphans) == 0 {
-		t.Fatal("expected the crashed upload to leave unreferenced objects")
+	// (Under heavy load the failover can outlast the orphan grace period, in
+	// which case cleanup already removed them; the OrphansDeleted check
+	// below still proves they existed.)
+	if orphans := unreferencedObjects(t, c, "crash"); len(orphans) > 0 {
+		t.Logf("crash left %d orphan objects, e.g. %s", len(orphans), orphans[0])
 	}
-	t.Logf("crash left %d orphan objects, e.g. %s", len(orphans), orphans[0])
 	acked2 := produceN(t, ctx, c, "crash", 200, 200)
 	for k := range acked2 {
 		acked[k] = true

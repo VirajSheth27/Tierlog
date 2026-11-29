@@ -359,6 +359,7 @@ func runConsume(args []string) error {
 	follow := fs.Bool("follow", false, "keep waiting for new records instead of exiting when caught up")
 	showKey := fs.Bool("print-key", false, "print keys")
 	showMeta := fs.Bool("print-offset", true, "print partition and offset")
+	group := fs.String("group", "", "consume as a member of this consumer group (committed offsets, partition assignment)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -371,25 +372,35 @@ func runConsume(args []string) error {
 	if *fromBeginning {
 		reset = consumer.ResetEarliest
 	}
-	c, err := consumer.New(ctx, consumer.Config{Bootstrap: config.SplitList(*boot), AutoOffsetReset: reset})
-	if err != nil {
-		return err
-	}
-	defer c.Close()
-	tps, err := c.PartitionsFor(ctx, *topic)
-	if err != nil {
-		return err
-	}
-	if *partition >= 0 {
-		if *partition >= len(tps) {
-			return fmt.Errorf("topic %s has %d partitions", *topic, len(tps))
+	cfg := consumer.Config{Bootstrap: config.SplitList(*boot), AutoOffsetReset: reset}
+	if *group != "" {
+		cfg.Group, cfg.Topics = *group, []string{*topic}
+		if *partition >= 0 || *offset >= 0 {
+			return errors.New("--group cannot be combined with --partition or --offset")
 		}
-		tps = []consumer.TopicPartition{tps[*partition]}
 	}
-	c.Assign(tps...)
-	if *offset >= 0 {
-		for _, tp := range tps {
-			c.Seek(tp, *offset)
+	c, err := consumer.New(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer c.Close() // commits positions and leaves the group
+	var tps []consumer.TopicPartition
+	if *group == "" {
+		tps, err = c.PartitionsFor(ctx, *topic)
+		if err != nil {
+			return err
+		}
+		if *partition >= 0 {
+			if *partition >= len(tps) {
+				return fmt.Errorf("topic %s has %d partitions", *topic, len(tps))
+			}
+			tps = []consumer.TopicPartition{tps[*partition]}
+		}
+		c.Assign(tps...)
+		if *offset >= 0 {
+			for _, tp := range tps {
+				c.Seek(tp, *offset)
+			}
 		}
 	}
 	n := 0
@@ -416,7 +427,10 @@ func runConsume(args []string) error {
 				return nil
 			}
 		}
-		if len(recs) == 0 && !*follow && caughtUp(c, tps) {
+		if *group != "" {
+			tps = c.Assignment()
+		}
+		if len(recs) == 0 && !*follow && len(tps) > 0 && caughtUp(c, tps) {
 			fmt.Fprintf(os.Stderr, "consumed %d records\n", n)
 			return nil
 		}

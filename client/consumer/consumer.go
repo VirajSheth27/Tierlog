@@ -10,8 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 
 	"tierlog/client"
 	pb "tierlog/gen/tierlog/v1"
@@ -32,6 +35,23 @@ type Config struct {
 	MaxBytes        int           // per partition per fetch (default 1 MiB)
 	MaxWait         time.Duration // long-poll time when no data is available (default 500ms)
 	AutoOffsetReset string        // earliest (default), latest or none
+
+	// Group enables consumer-group mode: partitions of Topics are assigned
+	// by the group coordinator and positions start from committed offsets.
+	Group  string
+	Topics []string
+	// Controllers are the controller addresses (default: as reported by brokers).
+	Controllers []string
+	// SessionTimeout: the member is dropped if it stops heartbeating (default 10s).
+	SessionTimeout time.Duration
+	// HeartbeatInterval between group heartbeats (default 1s).
+	HeartbeatInterval time.Duration
+	// DisableAutoCommit turns off committing positions every AutoCommitInterval,
+	// before a rebalance and on Close.
+	DisableAutoCommit  bool
+	AutoCommitInterval time.Duration // default 1s
+	// Metrics, if set, receives the consumer_* metrics (lag per partition).
+	Metrics prometheus.Registerer
 }
 
 // TopicPartition names a partition.
@@ -65,6 +85,9 @@ type Consumer struct {
 	assigned  []TopicPartition
 	positions map[TopicPartition]int64
 	hw        map[TopicPartition]int64
+
+	m     *client.ConsumerMetrics
+	group *groupState // nil without a group
 }
 
 // New creates a consumer and loads initial metadata.
@@ -88,9 +111,16 @@ func New(ctx context.Context, cfg Config) (*Consumer, error) {
 	pool := client.NewPool()
 	c := &Consumer{cfg: cfg, pool: pool, meta: client.NewMetadata(pool, cfg.Bootstrap),
 		positions: map[TopicPartition]int64{}, hw: map[TopicPartition]int64{}}
-	if err := c.meta.Refresh(ctx); err != nil {
+	c.m = client.NewConsumerMetrics(cfg.Metrics)
+	if err := c.meta.RefreshWithRetry(ctx, 4); err != nil {
 		pool.Close()
 		return nil, err
+	}
+	if cfg.Group != "" {
+		if err := c.startGroup(); err != nil {
+			pool.Close()
+			return nil, err
+		}
 	}
 	return c, nil
 }
@@ -249,8 +279,22 @@ func (c *Consumer) ListOffsets(ctx context.Context, tp TopicPartition, spec pb.O
 // returned records. Leadership changes are handled by refreshing metadata;
 // such errors are not returned.
 func (c *Consumer) Poll(ctx context.Context) ([]Record, error) {
+	if c.group != nil {
+		if err := c.groupPoll(ctx); err != nil {
+			return nil, err
+		}
+	}
 	tps := c.Assignment()
 	if len(tps) == 0 {
+		if c.group != nil {
+			// No partitions for this member right now (more members than partitions).
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(c.cfg.MaxWait):
+			}
+			return nil, nil
+		}
 		return nil, errors.New("consumer: no partitions assigned")
 	}
 	type result struct {
@@ -352,6 +396,10 @@ func (c *Consumer) fetchOne(ctx context.Context, tp TopicPartition) ([]Record, e
 		c.positions[tp] = next
 	}
 	c.hw[tp] = resp.HighWatermark
+	if p, ok := c.positions[tp]; ok {
+		c.m.Lag.WithLabelValues(tp.Topic, strconv.Itoa(int(tp.Partition))).Set(float64(resp.HighWatermark - p))
+	}
+	c.m.RecordsConsumed.WithLabelValues(tp.Topic).Add(float64(len(recs)))
 	return recs, nil
 }
 
@@ -386,6 +434,10 @@ func decode(tp TopicPartition, data []byte, pos int64) ([]Record, int64, error) 
 
 // Close releases connections.
 func (c *Consumer) Close() error {
+	var err error
+	if c.group != nil {
+		err = c.closeGroup()
+	}
 	c.pool.Close()
-	return nil
+	return err
 }

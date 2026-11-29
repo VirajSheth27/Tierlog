@@ -178,3 +178,89 @@ func (s *service) ListRemoteSegments(_ context.Context, req *pb.ListRemoteSegmen
 	}
 	return &pb.ListRemoteSegmentsResponse{Segments: segs}, nil
 }
+
+func (s *service) JoinGroup(ctx context.Context, req *pb.JoinGroupRequest) (*pb.JoinGroupResponse, error) {
+	if !s.c.IsLeader() {
+		e, hint := s.notController()
+		return &pb.JoinGroupResponse{Error: e, LeaderHint: hint}, nil
+	}
+	if req.Group == "" || len(req.Topics) == 0 {
+		return &pb.JoinGroupResponse{Error: &pb.Error{Code: pb.ErrorCode_INVALID_REQUEST, Message: "group and topics are required"}}, nil
+	}
+	resp, err := s.c.groups.join(ctx, req)
+	if err != nil {
+		if errors.Is(err, errNotLeaderAnymore) || errors.Is(err, errNotController) {
+			e, hint := s.notController()
+			return &pb.JoinGroupResponse{Error: e, LeaderHint: hint}, nil
+		}
+		return &pb.JoinGroupResponse{Error: &pb.Error{Code: pb.ErrorCode_INTERNAL, Message: err.Error()}}, nil
+	}
+	return resp, nil
+}
+
+func (s *service) GroupHeartbeat(_ context.Context, req *pb.GroupHeartbeatRequest) (*pb.GroupHeartbeatResponse, error) {
+	if !s.c.IsLeader() {
+		e, hint := s.notController()
+		return &pb.GroupHeartbeatResponse{Error: e, LeaderHint: hint}, nil
+	}
+	return &pb.GroupHeartbeatResponse{Error: s.c.groups.heartbeat(req)}, nil
+}
+
+func (s *service) LeaveGroup(_ context.Context, req *pb.LeaveGroupRequest) (*pb.LeaveGroupResponse, error) {
+	if !s.c.IsLeader() {
+		e, hint := s.notController()
+		return &pb.LeaveGroupResponse{Error: e, LeaderHint: hint}, nil
+	}
+	s.c.groups.leave(req)
+	return &pb.LeaveGroupResponse{}, nil
+}
+
+func (s *service) CommitOffsets(ctx context.Context, req *pb.CommitOffsetsRequest) (*pb.CommitOffsetsResponse, error) {
+	if !s.c.IsLeader() {
+		e, hint := s.notController()
+		return &pb.CommitOffsetsResponse{Error: e, LeaderHint: hint}, nil
+	}
+	if e := s.c.groups.checkGeneration(req.Group, req.MemberId, req.Generation); e != nil {
+		return &pb.CommitOffsetsResponse{Error: e}, nil
+	}
+	offs := map[string]int64{}
+	for _, o := range req.Offsets {
+		offs[partKey(o.Topic, o.Partition)] = o.Offset
+	}
+	res, err := s.c.propose(ctx, &Command{Type: CmdCommitGroup, CommitGroup: &CommitGroupCmd{
+		Group: req.Group, Generation: req.Generation, Offsets: offs}})
+	resp := &pb.CommitOffsetsResponse{}
+	resp.Error, resp.LeaderHint = s.errorOf(res, err)
+	return resp, nil
+}
+
+func (s *service) FetchOffsets(_ context.Context, req *pb.FetchOffsetsRequest) (*pb.FetchOffsetsResponse, error) {
+	if !s.c.IsLeader() {
+		e, hint := s.notController()
+		return &pb.FetchOffsetsResponse{Error: e, LeaderHint: hint}, nil
+	}
+	_, all := s.c.fsm.GroupInfo(req.Group)
+	if len(req.Partitions) == 0 {
+		return &pb.FetchOffsetsResponse{Offsets: all}, nil
+	}
+	want := map[string]bool{}
+	for _, tp := range req.Partitions {
+		want[partKey(tp.Topic, tp.Partition)] = true
+	}
+	resp := &pb.FetchOffsetsResponse{}
+	for _, o := range all {
+		if want[partKey(o.Topic, o.Partition)] {
+			resp.Offsets = append(resp.Offsets, o)
+		}
+	}
+	return resp, nil
+}
+
+func (s *service) DescribeGroup(_ context.Context, req *pb.DescribeGroupRequest) (*pb.DescribeGroupResponse, error) {
+	if !s.c.IsLeader() {
+		e, hint := s.notController()
+		return &pb.DescribeGroupResponse{Error: e, LeaderHint: hint}, nil
+	}
+	gen, offs := s.c.fsm.GroupInfo(req.Group)
+	return &pb.DescribeGroupResponse{Generation: gen, Members: s.c.groups.describe(req.Group), Committed: offs}, nil
+}

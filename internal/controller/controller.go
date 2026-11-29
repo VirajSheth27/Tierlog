@@ -61,6 +61,8 @@ type Controller struct {
 	// committed by previous leaders (Barrier), so reads are up to date.
 	ready atomic.Bool
 
+	groups *coordinator
+
 	hbMu          sync.Mutex
 	lastHeartbeat map[int32]time.Time
 
@@ -96,6 +98,7 @@ func New(opts Options) (*Controller, error) {
 		c.peers[p.ID] = p
 	}
 	c.fsm.onApply = c.updateStateGauges
+	c.groups = newCoordinator(c)
 
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		return nil, err
@@ -240,6 +243,7 @@ func (c *Controller) leadershipLoop() {
 		switch {
 		case !isLeader && c.ready.Load():
 			c.ready.Store(false)
+			c.groups.reset()
 			c.log.Info("lost controller leadership")
 		case isLeader && !c.ready.Load():
 			if err := c.raft.Barrier(10 * time.Second).Error(); err != nil {
@@ -254,6 +258,7 @@ func (c *Controller) leadershipLoop() {
 				c.lastHeartbeat[b.Id] = now
 			}
 			c.hbMu.Unlock()
+			c.groups.reset()
 			c.ready.Store(true)
 			c.log.Info("became controller leader", "metadata_version", c.fsm.Version())
 		}
@@ -372,6 +377,7 @@ func (c *Controller) livenessLoop() {
 			continue
 		}
 		now := time.Now()
+		c.groups.expireSessions(now)
 		_, brokers, _, _ := c.fsm.Metadata()
 		for _, b := range brokers {
 			if b.Fenced {

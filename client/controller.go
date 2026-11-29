@@ -14,6 +14,9 @@ import (
 // addresses when a node is unreachable or an election is in progress.
 type ControllerClient struct {
 	pool *Pool
+	// AttemptTimeout bounds one RPC attempt (default 5s). Group joins, which
+	// block for a whole rebalance, need more.
+	AttemptTimeout time.Duration
 
 	mu     sync.Mutex
 	addrs  []string
@@ -63,7 +66,10 @@ var ErrNoController = errors.New("no controller leader reachable")
 // not NOT_CONTROLLER, the context ends, or attempts run out. Each attempt
 // has perAttempt as its timeout.
 func (c *ControllerClient) Call(ctx context.Context, fn CallFunc) error {
-	const perAttempt = 5 * time.Second
+	perAttempt := c.AttemptTimeout
+	if perAttempt <= 0 {
+		perAttempt = 5 * time.Second
+	}
 	backoff := 50 * time.Millisecond
 	var lastErr error = ErrNoController
 	for attempt := 0; attempt < 40; attempt++ {
