@@ -38,10 +38,11 @@ func waitReplicasIdentical(t *testing.T, c *testcluster.Cluster, ctx context.Con
 		var logs []*storage.Log
 		for _, id := range st.Replicas {
 			n := c.BrokerByID(id)
-			if n.B == nil {
+			b := n.Broker()
+			if b == nil {
 				continue
 			}
-			p := n.B.Partition(broker.TP{Topic: topic, Partition: part})
+			p := b.Partition(broker.TP{Topic: topic, Partition: part})
 			if p == nil {
 				return false
 			}
@@ -69,7 +70,8 @@ func waitReplicasIdentical(t *testing.T, c *testcluster.Cluster, ctx context.Con
 			}
 		}
 		ldr := c.BrokerByID(st.Leader)
-		return ldr.B != nil && ldr.B.Partition(broker.TP{Topic: topic, Partition: part}).Log().HighWatermark() == leo
+		ldrB := ldr.Broker()
+		return ldrB != nil && ldrB.Partition(broker.TP{Topic: topic, Partition: part}).Log().HighWatermark() == leo
 	})
 	return leo
 }
@@ -224,7 +226,7 @@ func TestConsumerNeverReadsBeyondHW(t *testing.T) {
 	if code := client.CodeOf(err); code != pb.ErrorCode_NOT_ENOUGH_REPLICAS_AFTER_APPEND {
 		t.Fatalf("acks=all with stalled followers: %v", err)
 	}
-	lp := leader.B.Partition(broker.TP{Topic: "hw", Partition: 0})
+	lp := leader.Broker().Partition(broker.TP{Topic: "hw", Partition: 0})
 	if hw, leo := lp.Log().HighWatermark(), lp.Log().LogEndOffset(); hw != 10 || leo != 31 {
 		t.Fatalf("HW=%d LEO=%d, want 10/31", hw, leo)
 	}

@@ -244,7 +244,7 @@ func TestProducerAsyncBatchingOrderingAndMetrics(t *testing.T) {
 	}
 	// Batching: far fewer batches than records on the (new) leader.
 	ldr := c.Partition(ctx, "async", 0).Leader
-	l := c.BrokerByID(ldr).B.Partition(broker.TP{Topic: "async", Partition: 0}).Log()
+	l := c.BrokerByID(ldr).Broker().Partition(broker.TP{Topic: "async", Partition: 0}).Log()
 	data, err := l.Read(0, 64<<20, l.LogEndOffset())
 	if err != nil {
 		t.Fatal(err)

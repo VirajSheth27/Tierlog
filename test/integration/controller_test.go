@@ -74,7 +74,7 @@ func TestTopicCreateAndProduceThroughControllerMetadata(t *testing.T) {
 	md := c.Metadata(ctx)
 	c.WaitFor(10*time.Second, "brokers caught up on metadata", func() bool {
 		for _, n := range c.Brokers {
-			if n.B.Metadata().Version < md.MetadataVersion {
+			if n.Broker().Metadata().Version < md.MetadataVersion {
 				return false
 			}
 		}
@@ -207,6 +207,7 @@ func TestBrokerRestartReregisters(t *testing.T) {
 	c.StartBroker(1)
 	c.WaitFor(10*time.Second, "new incarnation registered", func() bool { return inc() != before })
 	c.WaitFor(10*time.Second, "restarted broker hosts its replica again", func() bool {
-		return c.Brokers[1].B.Partition(broker.TP{Topic: "r", Partition: 0}) != nil
+		b := c.Brokers[1].Broker()
+		return b != nil && b.Partition(broker.TP{Topic: "r", Partition: 0}) != nil
 	})
 }

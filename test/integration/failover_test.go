@@ -341,7 +341,7 @@ func TestIsolatedLeaderCannotAckAndIsTruncated(t *testing.T) {
 			t.Fatalf("unacknowledged write from the isolated leader survived: %q at offset %d", r.Value, r.Offset)
 		}
 	}
-	if pp := old.B.Partition(broker.TP{Topic: "iso", Partition: 0}); pp.IsLeader() {
+	if pp := old.Broker().Partition(broker.TP{Topic: "iso", Partition: 0}); pp.IsLeader() {
 		t.Fatal("old leader still thinks it leads")
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -85,10 +86,16 @@ type ControllerNode struct {
 // BrokerNode is one broker and how to restart it.
 type BrokerNode struct {
 	Cfg        *config.Broker
-	B          *broker.Broker // nil while stopped
+	b          atomic.Pointer[broker.Broker] // nil while stopped
 	Metrics    *metrics.Broker
 	Failpoints *failpoint.Registry
 }
+
+// Broker returns the broker currently running on this node, or nil while
+// stopped. Safe to call concurrently with StartBroker/StopBroker/KillBroker,
+// including from a test's WaitFor polling closure while another goroutine
+// (e.g. a crash failpoint's OnCrash) kills the broker.
+func (n *BrokerNode) Broker() *broker.Broker { return n.b.Load() }
 
 // Cluster is a running in-process cluster.
 type Cluster struct {
@@ -279,22 +286,24 @@ func (c *Cluster) StartBroker(i int) {
 	if startErr != nil {
 		c.t.Fatalf("start broker %d: %v", i, startErr)
 	}
-	n.B = b
+	n.b.Store(b)
 }
 
 // StopBroker stops broker i gracefully.
 func (c *Cluster) StopBroker(i int) {
-	if n := c.Brokers[i]; n.B != nil {
-		n.B.Stop()
-		n.B = nil
+	n := c.Brokers[i]
+	if b := n.b.Load(); b != nil {
+		b.Stop()
+		n.b.Store(nil)
 	}
 }
 
 // KillBroker stops broker i abruptly without flushing (crash simulation).
 func (c *Cluster) KillBroker(i int) {
-	if n := c.Brokers[i]; n.B != nil {
-		n.B.Kill()
-		n.B = nil
+	n := c.Brokers[i]
+	if b := n.b.Load(); b != nil {
+		b.Kill()
+		n.b.Store(nil)
 	}
 }
 
@@ -439,10 +448,14 @@ func (c *Cluster) CreateTopic(ctx context.Context, name string, partitions, rf, 
 		for _, p := range resp.Partitions {
 			for _, id := range p.Replicas {
 				n := c.BrokerByID(id)
-				if n == nil || n.B == nil {
+				if n == nil {
 					continue
 				}
-				if n.B.Partition(broker.TP{Topic: name, Partition: p.Partition}) == nil {
+				b := n.Broker()
+				if b == nil {
+					continue
+				}
+				if b.Partition(broker.TP{Topic: name, Partition: p.Partition}) == nil {
 					return false
 				}
 			}
@@ -485,7 +498,11 @@ func (c *Cluster) CreateTopicWithConfig(ctx context.Context, name string, partit
 	c.WaitFor(10*time.Second, "brokers applied topic "+name, func() bool {
 		for _, p := range resp.Partitions {
 			for _, id := range p.Replicas {
-				if n := c.BrokerByID(id); n != nil && n.B != nil && n.B.Partition(broker.TP{Topic: name, Partition: p.Partition}) == nil {
+				n := c.BrokerByID(id)
+				if n == nil {
+					continue
+				}
+				if b := n.Broker(); b != nil && b.Partition(broker.TP{Topic: name, Partition: p.Partition}) == nil {
 					return false
 				}
 			}

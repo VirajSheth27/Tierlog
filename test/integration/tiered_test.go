@@ -51,10 +51,14 @@ func produceN(t *testing.T, ctx context.Context, c *testcluster.Cluster, topic s
 
 func partitionOn(c *testcluster.Cluster, id int32, topic string) *broker.Partition {
 	n := c.BrokerByID(id)
-	if n == nil || n.B == nil {
+	if n == nil {
 		return nil
 	}
-	return n.B.Partition(broker.TP{Topic: topic, Partition: 0})
+	b := n.Broker()
+	if b == nil {
+		return nil
+	}
+	return b.Partition(broker.TP{Topic: topic, Partition: 0})
 }
 
 func remoteEnd(segs []*pb.RemoteSegment) int64 {
@@ -230,7 +234,7 @@ func TestCrashBeforeCommitLeavesOrphanButLosesNothing(t *testing.T) {
 	// before recording it in the controller.
 	_ = c.Brokers[leaderIdx].Failpoints.Enable(failpoint.TieredBeforeCommit, "1*crash")
 	acked := produceN(t, ctx, c, "crash", 0, 200)
-	c.WaitFor(20*time.Second, "leader crashed at the failpoint", func() bool { return c.Brokers[leaderIdx].B == nil })
+	c.WaitFor(20*time.Second, "leader crashed at the failpoint", func() bool { return c.Brokers[leaderIdx].Broker() == nil })
 	// Its uploaded objects are orphans: they exist, but nothing references them.
 	// (Under heavy load the failover can outlast the orphan grace period, in
 	// which case cleanup already removed them; the OrphansDeleted check
@@ -277,7 +281,7 @@ func TestCrashBeforeLocalDelete(t *testing.T) {
 	_ = c.Brokers[fIdx].Failpoints.Enable(failpoint.TieredBeforeLocalDelete, "1*crash")
 	acked := produceN(t, ctx, c, "del", 0, 300)
 	c.WaitFor(30*time.Second, "follower crashed right before deleting a tiered segment", func() bool {
-		return c.Brokers[fIdx].B == nil
+		return c.Brokers[fIdx].Broker() == nil
 	})
 	// At the moment of the crash nothing was deleted that was not tiered.
 	assertNoUntieredDeletes(t, c, ctx, "del")
@@ -348,7 +352,7 @@ func TestBrokerReplacementCopiesOnlyLocalData(t *testing.T) {
 	}
 	c.WaitFor(20*time.Second, "new leader", func() bool {
 		l := c.Partition(ctx, "rep", 0).Leader
-		return l >= 0 && c.BrokerByID(l).B != nil
+		return l >= 0 && c.BrokerByID(l) != nil && c.BrokerByID(l).Broker() != nil
 	})
 	assertAllAckedPresent(t, acked, readAll(t, ctx, c, "rep", 0))
 }
@@ -472,7 +476,7 @@ func TestTieringSurvivesFailoverWithDifferentSegmentBoundaries(t *testing.T) {
 		acked[k] = true
 	}
 	c.WaitFor(20*time.Second, "leader crashed at the failpoint", func() bool {
-		return c.Brokers[leaderIdx].B == nil
+		return c.Brokers[leaderIdx].Broker() == nil
 	})
 
 	// The new leader - with a different segment.bytes than the crashed one -
