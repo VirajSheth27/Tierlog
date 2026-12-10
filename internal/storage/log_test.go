@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"tierlog/internal/failpoint"
 )
 
 // mkBatch builds a batch of n records whose values encode a tag.
@@ -529,5 +531,62 @@ func TestRandomizedCrashRecovery(t *testing.T) {
 		if st, err := os.Stat(active); err == nil && st.Size() > 0 && rng.Intn(2) == 0 {
 			_ = os.Truncate(active, st.Size()-int64(rng.Intn(int(st.Size()))))
 		}
+	}
+}
+
+// TestCrashLoseUnflushedTruncatesToLastFsync arms the crash-lose-unflushed
+// failpoint action and checks that --flush-every-write is what decides
+// whether writes made since the last fsync survive a simulated power loss.
+// SegmentBytes is large enough that none of the small test batches ever
+// roll the active segment (a roll also advances recoveryPoint, which would
+// confound the result), and nothing in this test calls Flush or runs a
+// background flush ticker, so recoveryPoint can only move the way the code
+// under test moves it.
+func TestCrashLoseUnflushedTruncatesToLastFsync(t *testing.T) {
+	for _, flushEveryWrite := range []bool{false, true} {
+		t.Run(fmt.Sprintf("flushEveryWrite=%v", flushEveryWrite), func(t *testing.T) {
+			dir := t.TempDir()
+			fp := failpoint.New()
+			fp.OnCrash = func(string) {} // the test process must not actually exit
+			l := openLog(t, dir, Options{SegmentBytes: 1 << 20, FlushEveryWrite: flushEveryWrite, Failpoints: fp})
+
+			// Four ordinary appends; each is individually fsynced when
+			// FlushEveryWrite is on, and must advance recoveryPoint to prove it.
+			for i := 0; i < 4; i++ {
+				if _, err := l.AppendAsLeader(mkBatch(t, 1, "ok"), 0); err != nil {
+					t.Fatal(err)
+				}
+				if flushEveryWrite {
+					if l.recoveryPoint != l.LogEndOffset() {
+						t.Fatalf("FlushEveryWrite did not advance recoveryPoint: recoveryPoint=%d LEO=%d", l.recoveryPoint, l.LogEndOffset())
+					}
+				} else if l.recoveryPoint != 0 {
+					t.Fatalf("recoveryPoint advanced without a flush: %d", l.recoveryPoint)
+				}
+			}
+			survivingLEO := l.LogEndOffset()
+
+			// The next append crashes right after its bytes are written, before fsync.
+			_ = fp.Enable(failpoint.StorageAfterAppendBeforeFsync, "1*crash-lose-unflushed")
+			if _, err := l.AppendAsLeader(mkBatch(t, 1, "doomed"), 0); !errors.Is(err, failpoint.ErrCrashed) {
+				t.Fatalf("expected a simulated crash, got %v", err)
+			}
+			l.Abandon()
+
+			// Simulate the process restarting: reopen from disk.
+			l2, _, err := Open(dir, Options{SegmentBytes: 1 << 20, FlushEveryWrite: flushEveryWrite})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer l2.Close()
+
+			wantLEO := int64(0)
+			if flushEveryWrite {
+				wantLEO = survivingLEO
+			}
+			if l2.LogEndOffset() != wantLEO {
+				t.Fatalf("flushEveryWrite=%v: LEO after restart = %d, want %d", flushEveryWrite, l2.LogEndOffset(), wantLEO)
+			}
+		})
 	}
 }

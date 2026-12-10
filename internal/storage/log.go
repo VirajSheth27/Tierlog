@@ -377,11 +377,15 @@ func (l *Log) appendLocked(batches []Batch) (AppendInfo, error) {
 		info.NumRecords += int(b.RecordCount())
 		info.Bytes += len(b)
 	}
-	if err := l.opts.Failpoints.Inject(failpoint.StorageAfterAppendBeforeFsync); errors.Is(err, failpoint.ErrCrashed) {
+	if err := l.opts.Failpoints.InjectCrash(failpoint.StorageAfterAppendBeforeFsync, func() {
+		if _, tErr := l.truncateToLocked(l.recoveryPoint); tErr != nil {
+			l.opts.Logger.Warn("crash-lose-unflushed: truncate to recovery point failed", "err", tErr)
+		}
+	}); errors.Is(err, failpoint.ErrCrashed) {
 		return info, err
 	}
 	if l.opts.FlushEveryWrite {
-		if err := l.active().flush(); err != nil {
+		if err := l.flushLocked(); err != nil {
 			return info, err
 		}
 	}
@@ -543,6 +547,14 @@ func (l *Log) TruncateTo(offset int64) (int64, error) {
 	if l.closed {
 		return 0, ErrClosed
 	}
+	return l.truncateToLocked(offset)
+}
+
+// truncateToLocked is TruncateTo's body; the caller must already hold l.mu
+// (and must not have closed the log). It exists so code that is already
+// running under the lock, such as a crash-lose-unflushed failpoint fired
+// from inside appendLocked, can truncate without deadlocking on a re-lock.
+func (l *Log) truncateToLocked(offset int64) (int64, error) {
 	if offset >= l.leoLocked() {
 		return 0, nil
 	}

@@ -13,12 +13,14 @@
 //
 //	[N*]action[(arg)]
 //
-//	off            disarm
-//	pause          block until the failpoint is disarmed or re-armed
-//	sleep(500ms)   delay, then continue
-//	error          return ErrInjected
-//	crash          exit the process immediately with code 137 (like SIGKILL)
-//	crash-once     crash, but only the first time across restarts (needs a state dir)
+//	off                  disarm
+//	pause                block until the failpoint is disarmed or re-armed
+//	sleep(500ms)          delay, then continue
+//	error                return ErrInjected
+//	crash                exit the process immediately with code 137 (like SIGKILL)
+//	crash-once           crash, but only the first time across restarts (needs a state dir)
+//	crash-lose-unflushed crash, but first let the caller drop any state it has
+//	                     not yet fsynced (see Registry.InjectCrash)
 //
 // The optional N* prefix limits how many times the action fires, e.g. "1*error".
 // Several failpoints are armed at once with "name=spec;name2=spec2".
@@ -89,6 +91,7 @@ const (
 	actError
 	actCrash
 	actCrashOnce
+	actCrashLoseUnflushed
 )
 
 type spec struct {
@@ -139,6 +142,8 @@ func parseSpec(s string) (spec, error) {
 		sp.kind = actCrash
 	case "crash-once":
 		sp.kind = actCrashOnce
+	case "crash-lose-unflushed":
+		sp.kind = actCrashLoseUnflushed
 	default:
 		return sp, fmt.Errorf("unknown failpoint action %q", name)
 	}
@@ -277,6 +282,15 @@ func (r *Registry) Waiting(name string) int {
 // Inject evaluates the failpoint name. It returns nil when the failpoint is not
 // armed, ErrInjected for "error", and ErrCrashed for an in-process crash.
 func (r *Registry) Inject(name string) error {
+	return r.InjectCrash(name, nil)
+}
+
+// InjectCrash is like Inject, but for a "crash-lose-unflushed" action it
+// first calls onLoseUnflushed synchronously, before the process actually
+// exits (OnCrash or os.Exit), so the caller can drop any state it has not
+// yet made durable. onLoseUnflushed is ignored for every other action, and
+// may be nil.
+func (r *Registry) InjectCrash(name string, onLoseUnflushed func()) error {
 	if r == nil || r.armed.Load() == 0 {
 		return nil
 	}
@@ -333,6 +347,11 @@ func (r *Registry) Inject(name string) error {
 			}
 		} else {
 			r.Disable(name)
+		}
+		return r.crash(name)
+	case actCrashLoseUnflushed:
+		if onLoseUnflushed != nil {
+			onLoseUnflushed()
 		}
 		return r.crash(name)
 	}

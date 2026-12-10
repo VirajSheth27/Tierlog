@@ -162,6 +162,89 @@ func TestLeaderKillFailoverNoAckedLoss(t *testing.T) {
 	t.Logf("acked %d records across the failover", len(acked))
 }
 
+// TestAcksOneLosesUnreplicatedDataOnLeaderCrash demonstrates that acks=1
+// does not survive a leader crash: replication.drop-fetch keeps every
+// follower from ever fetching a batch of acks=1 writes, the leader process
+// is then killed outright (not just isolated), and once it rejoins as a
+// follower of the new leader those writes are truncated away, while writes
+// made before the failpoint was armed (which did replicate) survive.
+func TestAcksOneLosesUnreplicatedDataOnLeaderCrash(t *testing.T) {
+	c := testcluster.New(t, testcluster.Options{ReplicaLagTimeMax: 10 * time.Second})
+	ctx := testCtx(t, 90*time.Second)
+	c.CreateTopic(ctx, "ack1", 1, 3, 2)
+	before := c.Partition(ctx, "ack1", 0)
+	old := c.BrokerByID(before.Leader)
+	oldIdx := c.BrokerIndex(before.Leader)
+
+	p, err := producer.New(ctx, producer.Config{Bootstrap: c.Bootstrap(), Acks: producer.AcksLeader, DeliveryTimeout: 10 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+
+	send := func(tag string, n int) map[string]bool {
+		acked := map[string]bool{}
+		for i := 0; i < n; i++ {
+			v := fmt.Sprintf("%s-%d", tag, i)
+			if _, err := p.Send(ctx, producer.Record{Topic: "ack1", Partition: 0, Value: []byte(v)}); err != nil {
+				t.Fatalf("acks=1 send %s: %v", v, err)
+			}
+			acked[v] = true
+		}
+		return acked
+	}
+
+	// These replicate normally before anything is isolated, and must survive.
+	survivors := send("before", 20)
+	waitReplicasIdentical(t, c, ctx, "ack1", 0)
+
+	// Stop followers from fetching, and wait out their fetch long-poll so
+	// every subsequent fetch attempt actually hits the armed failpoint
+	// instead of one already in flight.
+	_ = old.Failpoints.Enable(failpoint.ReplicationDropFetch, "error")
+	time.Sleep(800 * time.Millisecond)
+
+	// These are acknowledged by the leader alone and never reach a follower.
+	doomed := send("doomed", 20)
+
+	c.KillBroker(oldIdx)
+	var after *pb.PartitionState
+	c.WaitFor(20*time.Second, "new leader elected", func() bool {
+		after = c.Partition(ctx, "ack1", 0)
+		return after.Leader >= 0 && after.Leader != before.Leader
+	})
+	if after.LeaderEpoch <= before.LeaderEpoch {
+		t.Fatalf("leader epoch not bumped: %d -> %d", before.LeaderEpoch, after.LeaderEpoch)
+	}
+
+	// The old leader comes back as a follower and drops its divergent records.
+	c.StartBroker(oldIdx)
+	c.WaitFor(30*time.Second, "old leader rejoins the ISR", func() bool {
+		return len(c.Partition(ctx, "ack1", 0).Isr) == 3
+	})
+	waitReplicasIdentical(t, c, ctx, "ack1", 0)
+
+	recs := readAll(t, ctx, c, "ack1", 0)
+	present := map[string]bool{}
+	for _, r := range recs {
+		present[string(r.Value)] = true
+	}
+	for v := range survivors {
+		if !present[v] {
+			t.Errorf("pre-arm acks=1 record %s was lost but had fully replicated", v)
+		}
+	}
+	lost := 0
+	for v := range doomed {
+		if present[v] {
+			t.Errorf("acks=1 record %s survived but was never replicated before the leader crashed", v)
+		} else {
+			lost++
+		}
+	}
+	t.Logf("%d of %d unreplicated acks=1 records were lost, as expected", lost, len(doomed))
+}
+
 func rawProduce(t *testing.T, ctx context.Context, c *testcluster.Cluster, addr string, epoch, acks int32, value string) *pb.ProduceResponse {
 	t.Helper()
 	bc, err := c.Pool().Broker(addr)

@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"fmt"
+	"sort"
 	"testing"
 	"time"
 
@@ -82,6 +83,58 @@ func assertNoUntieredDeletes(t *testing.T, c *testcluster.Cluster, ctx context.C
 			t.Fatalf("broker %d deleted local data up to %d but the controller only records up to %d", id, ls-1, end)
 		}
 	}
+}
+
+// committedRemoteSegments returns the COMMITTED segments of segs, sorted by base offset.
+func committedRemoteSegments(segs []*pb.RemoteSegment) []*pb.RemoteSegment {
+	var committed []*pb.RemoteSegment
+	for _, s := range segs {
+		if s.State == pb.RemoteSegmentState_COMMITTED {
+			committed = append(committed, s)
+		}
+	}
+	sort.Slice(committed, func(i, j int) bool { return committed[i].BaseOffset < committed[j].BaseOffset })
+	return committed
+}
+
+// assertRemoteCoverageContiguous checks that the committed remote segments of
+// a partition cover every offset starting at 0 with no gaps. Overlap is
+// fine: after a failover, a new leader with different segment.bytes may
+// re-upload a range the old leader already committed.
+func assertRemoteCoverageContiguous(t *testing.T, segs []*pb.RemoteSegment) {
+	t.Helper()
+	committed := committedRemoteSegments(segs)
+	if len(committed) == 0 {
+		return
+	}
+	if committed[0].BaseOffset != 0 {
+		t.Fatalf("remote coverage does not start at offset 0: first committed segment base %d", committed[0].BaseOffset)
+	}
+	end := committed[0].EndOffset
+	for _, s := range committed[1:] {
+		if s.BaseOffset > end+1 {
+			t.Fatalf("gap in remote coverage: segment base %d follows covered end %d", s.BaseOffset, end)
+		}
+		if s.EndOffset > end {
+			end = s.EndOffset
+		}
+	}
+}
+
+// hasOverlappingRemoteSegments reports whether any two committed segments
+// overlap, i.e. a later segment (by base offset) starts at or before an
+// earlier one's covered end.
+func hasOverlappingRemoteSegments(segs []*pb.RemoteSegment) bool {
+	end := int64(-1)
+	for _, s := range committedRemoteSegments(segs) {
+		if end >= 0 && s.BaseOffset <= end {
+			return true
+		}
+		if s.EndOffset > end {
+			end = s.EndOffset
+		}
+	}
+	return false
 }
 
 // unreferencedObjects lists objects not referenced by committed metadata.
@@ -355,5 +408,114 @@ func TestRemoteRetention(t *testing.T) {
 	bs, _ := storage.SplitBatches(f.Records)
 	if bs[0].BaseOffset() > lo.Offset {
 		t.Fatalf("first batch %d after earliest %d", bs[0].BaseOffset(), lo.Offset)
+	}
+}
+
+// TestTieringSurvivesFailoverWithDifferentSegmentBoundaries gives every
+// broker a different segment.bytes, so replicas roll their local segments at
+// different offsets even though their logs are byte-identical. The leader
+// crashes mid-upload (leaving an orphan) after it has already committed
+// several segments, and the new leader - with a different segment.bytes -
+// keeps tiering past where the old leader left off. Remote coverage must
+// stay gap-free (overlap is fine, and this test checks it actually happens),
+// orphaned and duplicate objects must be cleaned up, and every record must
+// still be readable from offset 0.
+func TestTieringSurvivesFailoverWithDifferentSegmentBoundaries(t *testing.T) {
+	opts := testcluster.Options{LocalRetention: time.Millisecond}
+	opts.ExtraControllerArgs = []string{"--orphan-grace", "6s", "--orphan-scan-interval", "300ms"}
+	c := testcluster.New(t, opts)
+	ctx := testCtx(t, 150*time.Second)
+
+	// Give every broker a different segment.bytes before any topic exists.
+	// produceN batches 10 records of ~200 bytes each per request, which
+	// encodes to a 2016-byte batch; a segment holds a whole number of
+	// batches (segment.bytes only triggers a roll before the batch that
+	// would not fit). These three sizes hold 4, 9 and 25 whole batches
+	// respectively (40, 90 and 250 records per segment) - pairwise coprime
+	// batch counts, so segment boundaries only coincide once every
+	// 4*9*25 = 900 batches (9000 records), far beyond what this test
+	// produces, and whichever follower becomes the new leader, its segment
+	// boundaries should fall strictly inside the crashed leader's
+	// already-committed range rather than lining up with it.
+	sizes := []int64{9001, 19003, 51007}
+	for i := range c.Brokers {
+		c.StopBroker(i)
+		c.Brokers[i].Cfg.SegmentBytes = sizes[i%len(sizes)]
+		c.StartBroker(i)
+	}
+	c.WaitFor(15*time.Second, "brokers re-registered with their new segment.bytes", func() bool {
+		alive := 0
+		for _, b := range c.Metadata(ctx).Brokers {
+			if !b.Fenced {
+				alive++
+			}
+		}
+		return alive == len(c.Brokers)
+	})
+
+	c.CreateTopic(ctx, "bounds", 1, 3, 2)
+	st := c.Partition(ctx, "bounds", 0)
+	leaderIdx := c.BrokerIndex(st.Leader)
+
+	// The old leader commits several segments normally first, so there is a
+	// real committed baseline before anything crashes.
+	acked := produceN(t, ctx, c, "bounds", 0, 300)
+	c.WaitFor(30*time.Second, "old leader tiers an initial baseline", func() bool {
+		return remoteEnd(c.RemoteSegments("bounds", 0)) >= 200
+	})
+
+	// It then crashes right after uploading a later segment's objects, before
+	// recording the upload in the controller: a real orphan.
+	_ = c.Brokers[leaderIdx].Failpoints.Enable(failpoint.TieredBeforeCommit, "1*crash")
+	acked2 := produceN(t, ctx, c, "bounds", 300, 300)
+	for k := range acked2 {
+		acked[k] = true
+	}
+	c.WaitFor(20*time.Second, "leader crashed at the failpoint", func() bool {
+		return c.Brokers[leaderIdx].B == nil
+	})
+
+	// The new leader - with a different segment.bytes than the crashed one -
+	// keeps tiering past where the old leader left off.
+	acked3 := produceN(t, ctx, c, "bounds", 600, 300)
+	for k := range acked3 {
+		acked[k] = true
+	}
+	c.WaitFor(30*time.Second, "new leader extends remote coverage", func() bool {
+		return remoteEnd(c.RemoteSegments("bounds", 0)) >= 700
+	})
+
+	c.StartBroker(leaderIdx)
+	c.WaitFor(30*time.Second, "crashed broker rejoins", func() bool {
+		return len(c.Partition(ctx, "bounds", 0).Isr) == 3
+	})
+	c.WaitFor(20*time.Second, "orphans cleaned", func() bool {
+		return len(unreferencedObjects(t, c, "bounds")) == 0
+	})
+
+	segs := c.RemoteSegments("bounds", 0)
+	assertRemoteCoverageContiguous(t, segs)
+	if !hasOverlappingRemoteSegments(segs) {
+		t.Fatal("remote coverage never overlapped: the test did not exercise the overlap-tolerant commit path")
+	}
+	assertNoUntieredDeletes(t, c, ctx, "bounds")
+	waitReplicasIdentical(t, c, ctx, "bounds", 0)
+
+	// The leader crash can make the producer retry a batch it already got an
+	// ack for (acks=all is at-least-once: duplicates are allowed, offsets are
+	// not), so this checks every record is a genuinely acked one at a
+	// sequential, gap-free offset, not that there are exactly 900 of them.
+	recs := readAll(t, ctx, c, "bounds", 0)
+	assertAllAckedPresent(t, acked, recs)
+	if len(recs) < 900 {
+		t.Fatalf("read %d records, want at least 900", len(recs))
+	}
+	for i, r := range recs {
+		if r.Offset != int64(i) {
+			t.Fatalf("record %d has offset %d: offsets must be sequential with no gaps", i, r.Offset)
+		}
+		if !acked[string(r.Value)] {
+			t.Fatalf("record at offset %d has unexpected value %.12s", r.Offset, r.Value)
+		}
 	}
 }
