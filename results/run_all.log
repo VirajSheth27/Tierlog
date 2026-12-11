@@ -1,0 +1,2994 @@
+################ smoke.sh ################
+[00:30:13] building CLI + bench tool
+[00:30:14] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-1 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-2] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.7s
+
+#4 [controller-2] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-2 internal] load metadata for docker.io/library/alpine:3.22
+#5 DONE 0.5s
+
+#6 [controller-2 internal] load metadata for docker.io/library/golang:1.27
+#6 DONE 0.5s
+
+#7 [controller-3 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-1 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#8 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-3 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-2 internal] load build context
+#10 transferring context: 1.86MB 0.0s done
+#10 DONE 0.0s
+
+#11 [controller-2 build 3/6] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [controller-2 build 2/6] WORKDIR /src
+#12 CACHED
+
+#13 [controller-2 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-1 build 5/6] COPY . .
+#14 DONE 0.0s
+
+#15 [controller-2 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.3s
+
+#16 [controller-2 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-2 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-2 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#16 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-1] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#19 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef done
+#19 exporting attestation manifest sha256:7e7a90dc0ca869ae948672a2b376ee33ae906741785d70181e1a4b11d0e97519 0.0s done
+#19 exporting manifest list sha256:c87cda905df4b549a8de85a3cc40b56b49364ed13e899fe7261c6ef886ccf894 0.0s done
+#19 naming to docker.io/library/tierlog:dev
+#19 naming to docker.io/library/tierlog:dev done
+#19 unpacking to docker.io/library/tierlog:dev done
+#19 DONE 0.1s
+
+#20 [controller-3] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#20 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 done
+#20 exporting attestation manifest sha256:fb5129c8a5862b69f0dd6b61fe0a41b0661974b7c2ff5046bb3153144b27ff5f 0.0s done
+#20 exporting manifest list sha256:55ea77621042db999dac0d663541ba879e01a0516a51407925a0d80dd4d4a381 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev done
+#20 DONE 0.1s
+
+#21 [controller-2] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 done
+#21 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e 0.0s done
+#21 exporting attestation manifest sha256:699a480666dc77814e09e10a73953da033e7a13f0b256369c7f1120c5c6a9e6e 0.0s done
+#21 exporting manifest list sha256:1a4c3b612b22c0aa3b1715f25be650a7a08210194969c0bec8697d13b367197a 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev done
+#21 DONE 0.1s
+
+#22 [controller-1] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-3] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-2] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+[00:30:46] topic smoke: 3 partitions, rf=3
+run rmxiq7o3b: topic=smoke rate=1000/s acks=all size=1024B duration=30s producers=1
+  t=  5s acked=4982 failed=0 inflight=18 skipped=0
+  t= 10s acked=9986 failed=0 inflight=15 skipped=0
+  t= 15s acked=14986 failed=0 inflight=14 skipped=0
+  t= 20s acked=19997 failed=0 inflight=3 skipped=0
+  t= 25s acked=24988 failed=0 inflight=12 skipped=0
+done: acked=29999 failed=0 skipped=0  1000 rec/s  p50=4.6ms p99=27.6ms
+loaded 29999 acknowledged records from 1 run(s)
+PASS  acked=29999 found=29999 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=29999 in 0.1s
+[
+  {
+    "partition": 0,
+    "leader": 2,
+    "leader_epoch": 0,
+    "replicas": [
+      2,
+      3,
+      1
+    ],
+    "isr": [
+      2,
+      3,
+      1
+    ]
+  },
+  {
+    "partition": 1,
+    "leader": 3,
+    "leader_epoch": 0,
+    "replicas": [
+      3,
+      1,
+      2
+    ],
+    "isr": [
+      3,
+      1,
+      2
+    ]
+  },
+  {
+    "partition": 2,
+    "leader": 1,
+    "leader_epoch": 0,
+    "replicas": [
+      1,
+      2,
+      3
+    ],
+    "isr": [
+      1,
+      2,
+      3
+    ]
+  }
+]
+[00:31:16] smoke test passed. Results: /home/entryno1/Tierlog/results/smoke/20261211-003013
+################ e3_crash.sh ################
+[00:31:16] building CLI + bench tool
+[00:31:16] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-3 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-1] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.5s
+
+#4 [controller-3] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-2 internal] load metadata for docker.io/library/alpine:3.22
+#5 DONE 0.4s
+
+#6 [controller-1 internal] load metadata for docker.io/library/golang:1.27
+#6 DONE 0.4s
+
+#7 [controller-2 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-3 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#8 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-2 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-1 internal] load build context
+#10 transferring context: 1.87MB 0.0s done
+#10 DONE 0.0s
+
+#11 [controller-1 build 3/6] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [controller-1 build 2/6] WORKDIR /src
+#12 CACHED
+
+#13 [controller-1 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-2 build 5/6] COPY . .
+#14 DONE 0.0s
+
+#15 [controller-1 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.6s
+
+#16 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#16 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#19 [controller-2] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 done
+#19 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e done
+#19 exporting attestation manifest sha256:e50e3e01926053e9b6297faa842a3912544756df9e67a66333458bbf269ab623 0.0s done
+#19 exporting manifest list sha256:27c6123e56fa5bffd573b44c558e6725ad1ef0dfcf0f46278ca0de335bf8e4f7 0.0s done
+#19 naming to docker.io/library/tierlog:dev
+#19 naming to docker.io/library/tierlog:dev 0.0s done
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.1s
+
+#20 [controller-1] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#20 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef 0.0s done
+#20 exporting attestation manifest sha256:0d126ab4253d1fca77112fc44e0330d32feb05369eb26d313e9ab4ef9f1ec3d4 0.1s done
+#20 exporting manifest list sha256:a6bede735636c20aedcb07a3bde1e8b7dbedb557f393445d6270c220efe5d205 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev done
+#20 DONE 0.1s
+
+#21 [controller-3] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#21 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 done
+#21 exporting attestation manifest sha256:6fad50e84d212300145c0d38fa4b38142558e00d4236eead7b000a368c7eeba7 0.1s done
+#21 exporting manifest list sha256:d312d88ec4ee10ef8b54014cde2e31a0a29e47f4b7895258e72e0a57a588da97 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev done
+#21 DONE 0.2s
+
+#22 [controller-2] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-1] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-3] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+[00:31:48] topic e3: 3 partitions, rf=3
+run rmxiq8zuy: topic=e3 rate=2000/s acks=all size=1024B duration=13m50s producers=1
+  t=  5s acked=9990 failed=0 inflight=10 skipped=0
+  t= 10s acked=19988 failed=0 inflight=12 skipped=0
+  t= 15s acked=29992 failed=0 inflight=6 skipped=0
+  t= 20s acked=30331 failed=0 inflight=9669 skipped=0
+  t= 25s acked=49989 failed=0 inflight=11 skipped=0
+  t= 30s acked=59990 failed=0 inflight=10 skipped=0
+[00:32:22] kill 1/20: broker-1, new leader after 6450ms, rejoined ISR 933ms after restart
+  t= 35s acked=69991 failed=0 inflight=9 skipped=0
+  t= 40s acked=78735 failed=0 inflight=1265 skipped=0
+  t= 45s acked=78735 failed=0 inflight=11265 skipped=0
+  t= 50s acked=99991 failed=0 inflight=9 skipped=0
+  t= 55s acked=109989 failed=0 inflight=11 skipped=0
+[00:32:46] kill 2/20: broker-2, new leader after 5503ms, rejoined ISR 1139ms after restart
+  t= 60s acked=119990 failed=0 inflight=8 skipped=0
+  t= 65s acked=126282 failed=0 inflight=3718 skipped=0
+  t= 70s acked=126282 failed=0 inflight=13718 skipped=0
+  t= 75s acked=149991 failed=0 inflight=7 skipped=0
+  t= 80s acked=159984 failed=0 inflight=16 skipped=0
+[00:33:10] kill 3/20: broker-1, new leader after 6504ms, rejoined ISR 535ms after restart
+  t= 85s acked=169991 failed=0 inflight=9 skipped=0
+  t= 90s acked=174019 failed=0 inflight=5981 skipped=0
+  t= 95s acked=184673 failed=0 inflight=5327 skipped=0
+  t=100s acked=199989 failed=0 inflight=11 skipped=0
+  t=105s acked=209991 failed=0 inflight=9 skipped=0
+[00:33:34] kill 4/20: broker-2, new leader after 6078ms, rejoined ISR 1243ms after restart
+  t=110s acked=219985 failed=0 inflight=15 skipped=0
+  t=115s acked=222618 failed=0 inflight=7382 skipped=0
+  t=120s acked=239992 failed=0 inflight=8 skipped=0
+  t=125s acked=249990 failed=0 inflight=9 skipped=0
+  t=130s acked=259989 failed=0 inflight=11 skipped=0
+[00:33:59] kill 5/20: broker-1, new leader after 7131ms, rejoined ISR 689ms after restart
+  t=135s acked=269991 failed=0 inflight=9 skipped=0
+  t=140s acked=272141 failed=0 inflight=7859 skipped=0
+  t=145s acked=289984 failed=0 inflight=16 skipped=0
+  t=150s acked=299987 failed=0 inflight=13 skipped=0
+  t=155s acked=309989 failed=0 inflight=9 skipped=0
+[00:34:23] kill 6/20: broker-2, new leader after 6825ms, rejoined ISR 1136ms after restart
+  t=160s acked=319987 failed=0 inflight=13 skipped=0
+  t=165s acked=321788 failed=0 inflight=8212 skipped=0
+  t=170s acked=339986 failed=0 inflight=12 skipped=0
+  t=175s acked=349987 failed=0 inflight=11 skipped=0
+[00:34:47] kill 7/20: broker-1, new leader after 5844ms, rejoined ISR 941ms after restart
+  t=180s acked=359989 failed=0 inflight=11 skipped=0
+  t=185s acked=369064 failed=0 inflight=934 skipped=0
+  t=190s acked=369064 failed=0 inflight=10936 skipped=0
+  t=195s acked=389988 failed=0 inflight=12 skipped=0
+  t=200s acked=399988 failed=0 inflight=10 skipped=0
+[00:35:11] kill 8/20: broker-2, new leader after 6186ms, rejoined ISR 784ms after restart
+  t=205s acked=409987 failed=0 inflight=11 skipped=0
+  t=210s acked=416800 failed=0 inflight=3200 skipped=0
+  t=215s acked=416800 failed=0 inflight=13200 skipped=0
+  t=220s acked=439991 failed=0 inflight=5 skipped=0
+  t=225s acked=449989 failed=0 inflight=11 skipped=0
+[00:35:35] kill 9/20: broker-1, new leader after 6456ms, rejoined ISR 584ms after restart
+  t=230s acked=459991 failed=0 inflight=9 skipped=0
+  t=235s acked=464457 failed=0 inflight=5543 skipped=0
+  t=240s acked=474811 failed=0 inflight=5189 skipped=0
+  t=245s acked=489990 failed=0 inflight=10 skipped=0
+  t=250s acked=499989 failed=0 inflight=11 skipped=0
+[00:35:59] kill 10/20: broker-2, new leader after 6616ms, rejoined ISR 680ms after restart
+  t=255s acked=509995 failed=0 inflight=5 skipped=0
+  t=260s acked=512703 failed=0 inflight=7297 skipped=0
+  t=265s acked=529992 failed=0 inflight=8 skipped=0
+  t=270s acked=539989 failed=0 inflight=11 skipped=0
+  t=275s acked=549990 failed=0 inflight=8 skipped=0
+[00:36:23] kill 11/20: broker-1, new leader after 6466ms, rejoined ISR 649ms after restart
+  t=280s acked=559984 failed=0 inflight=16 skipped=0
+  t=285s acked=560806 failed=0 inflight=9194 skipped=0
+  t=290s acked=579989 failed=0 inflight=11 skipped=0
+  t=295s acked=589991 failed=0 inflight=7 skipped=0
+[00:36:47] kill 12/20: broker-2, new leader after 6362ms, rejoined ISR 832ms after restart
+  t=300s acked=599991 failed=0 inflight=9 skipped=0
+  t=305s acked=608853 failed=0 inflight=1147 skipped=0
+  t=310s acked=608853 failed=0 inflight=11145 skipped=0
+  t=315s acked=629991 failed=0 inflight=9 skipped=0
+  t=320s acked=639986 failed=0 inflight=14 skipped=0
+[00:37:11] kill 13/20: broker-1, new leader after 6567ms, rejoined ISR 1024ms after restart
+  t=325s acked=649993 failed=0 inflight=7 skipped=0
+  t=330s acked=657904 failed=0 inflight=2096 skipped=0
+  t=335s acked=657904 failed=0 inflight=12094 skipped=0
+  t=340s acked=679989 failed=0 inflight=11 skipped=0
+  t=345s acked=689992 failed=0 inflight=8 skipped=0
+[00:37:34] kill 14/20: broker-2, new leader after 5571ms, rejoined ISR 586ms after restart
+  t=350s acked=699987 failed=0 inflight=13 skipped=0
+  t=355s acked=704043 failed=0 inflight=5953 skipped=0
+  t=360s acked=714678 failed=0 inflight=5320 skipped=0
+  t=365s acked=729985 failed=0 inflight=15 skipped=0
+  t=370s acked=739989 failed=0 inflight=11 skipped=0
+[00:37:59] kill 15/20: broker-1, new leader after 6858ms, rejoined ISR 644ms after restart
+  t=375s acked=749990 failed=0 inflight=8 skipped=0
+  t=380s acked=752831 failed=0 inflight=7169 skipped=0
+  t=385s acked=769993 failed=0 inflight=5 skipped=0
+  t=390s acked=779987 failed=0 inflight=11 skipped=0
+  t=395s acked=789987 failed=0 inflight=13 skipped=0
+[00:38:23] kill 16/20: broker-2, new leader after 6373ms, rejoined ISR 713ms after restart
+  t=400s acked=799993 failed=0 inflight=7 skipped=0
+  t=405s acked=800727 failed=0 inflight=9271 skipped=0
+  t=410s acked=819993 failed=0 inflight=5 skipped=0
+  t=415s acked=829995 failed=0 inflight=5 skipped=0
+[00:38:47] kill 17/20: broker-1, new leader after 6502ms, rejoined ISR 579ms after restart
+  t=420s acked=839977 failed=0 inflight=21 skipped=0
+  t=425s acked=848655 failed=0 inflight=1345 skipped=0
+  t=430s acked=848655 failed=0 inflight=11343 skipped=0
+  t=435s acked=869993 failed=0 inflight=7 skipped=0
+  t=440s acked=879993 failed=0 inflight=7 skipped=0
+[00:39:11] kill 18/20: broker-2, new leader after 6536ms, rejoined ISR 788ms after restart
+  t=445s acked=889987 failed=0 inflight=13 skipped=0
+  t=450s acked=897053 failed=0 inflight=2947 skipped=0
+  t=455s acked=897053 failed=0 inflight=12945 skipped=0
+  t=460s acked=919985 failed=0 inflight=13 skipped=0
+  t=465s acked=929988 failed=0 inflight=10 skipped=0
+[00:39:35] kill 19/20: broker-1, new leader after 6374ms, rejoined ISR 725ms after restart
+  t=470s acked=939991 failed=0 inflight=9 skipped=0
+  t=475s acked=944782 failed=0 inflight=5218 skipped=0
+  t=480s acked=954921 failed=0 inflight=5079 skipped=0
+  t=485s acked=969990 failed=0 inflight=10 skipped=0
+  t=490s acked=979990 failed=0 inflight=8 skipped=0
+[00:39:59] kill 20/20: broker-2, new leader after 6505ms, rejoined ISR 888ms after restart
+  t=495s acked=989991 failed=0 inflight=9 skipped=0
+  t=500s acked=999991 failed=0 inflight=5 skipped=0
+  t=505s acked=1009991 failed=0 inflight=9 skipped=0
+  t=510s acked=1019994 failed=0 inflight=6 skipped=0
+  t=515s acked=1029990 failed=0 inflight=10 skipped=0
+  t=520s acked=1039992 failed=0 inflight=6 skipped=0
+  t=525s acked=1049993 failed=0 inflight=7 skipped=0
+  t=530s acked=1059995 failed=0 inflight=5 skipped=0
+  t=535s acked=1069992 failed=0 inflight=6 skipped=0
+  t=540s acked=1079994 failed=0 inflight=6 skipped=0
+  t=545s acked=1089995 failed=0 inflight=5 skipped=0
+  t=550s acked=1099991 failed=0 inflight=9 skipped=0
+  t=555s acked=1109990 failed=0 inflight=10 skipped=0
+  t=560s acked=1119991 failed=0 inflight=9 skipped=0
+  t=565s acked=1129991 failed=0 inflight=7 skipped=0
+  t=570s acked=1139996 failed=0 inflight=4 skipped=0
+  t=575s acked=1149989 failed=0 inflight=11 skipped=0
+  t=580s acked=1159990 failed=0 inflight=10 skipped=0
+  t=585s acked=1169995 failed=0 inflight=5 skipped=0
+  t=590s acked=1179996 failed=0 inflight=4 skipped=0
+  t=595s acked=1189989 failed=0 inflight=11 skipped=0
+  t=600s acked=1199989 failed=0 inflight=9 skipped=0
+  t=605s acked=1209990 failed=0 inflight=10 skipped=0
+  t=610s acked=1219990 failed=0 inflight=10 skipped=0
+  t=615s acked=1229989 failed=0 inflight=11 skipped=0
+  t=620s acked=1239992 failed=0 inflight=8 skipped=0
+  t=625s acked=1249982 failed=0 inflight=16 skipped=0
+  t=630s acked=1259994 failed=0 inflight=4 skipped=0
+  t=635s acked=1269984 failed=0 inflight=16 skipped=0
+  t=640s acked=1279995 failed=0 inflight=5 skipped=0
+  t=645s acked=1289986 failed=0 inflight=14 skipped=0
+  t=650s acked=1299984 failed=0 inflight=16 skipped=0
+  t=655s acked=1309989 failed=0 inflight=9 skipped=0
+  t=660s acked=1319990 failed=0 inflight=10 skipped=0
+  t=665s acked=1329991 failed=0 inflight=9 skipped=0
+  t=670s acked=1339992 failed=0 inflight=8 skipped=0
+  t=675s acked=1349994 failed=0 inflight=6 skipped=0
+  t=680s acked=1359992 failed=0 inflight=6 skipped=0
+  t=685s acked=1369992 failed=0 inflight=8 skipped=0
+  t=690s acked=1379991 failed=0 inflight=9 skipped=0
+  t=695s acked=1389993 failed=0 inflight=7 skipped=0
+  t=700s acked=1399995 failed=0 inflight=5 skipped=0
+  t=705s acked=1409992 failed=0 inflight=8 skipped=0
+  t=710s acked=1419987 failed=0 inflight=13 skipped=0
+  t=715s acked=1429992 failed=0 inflight=8 skipped=0
+  t=720s acked=1439991 failed=0 inflight=9 skipped=0
+  t=725s acked=1449992 failed=0 inflight=8 skipped=0
+  t=730s acked=1459992 failed=0 inflight=6 skipped=0
+  t=735s acked=1469988 failed=0 inflight=12 skipped=0
+  t=740s acked=1479986 failed=0 inflight=14 skipped=0
+  t=745s acked=1489989 failed=0 inflight=11 skipped=0
+  t=750s acked=1499995 failed=0 inflight=3 skipped=0
+  t=755s acked=1509992 failed=0 inflight=8 skipped=0
+  t=760s acked=1519985 failed=0 inflight=15 skipped=0
+  t=765s acked=1529988 failed=0 inflight=12 skipped=0
+  t=770s acked=1539988 failed=0 inflight=12 skipped=0
+  t=775s acked=1549991 failed=0 inflight=9 skipped=0
+  t=780s acked=1559995 failed=0 inflight=5 skipped=0
+  t=785s acked=1569985 failed=0 inflight=13 skipped=0
+  t=790s acked=1579985 failed=0 inflight=17 skipped=0
+  t=795s acked=1589988 failed=0 inflight=12 skipped=0
+  t=800s acked=1599993 failed=0 inflight=7 skipped=0
+  t=805s acked=1609991 failed=0 inflight=9 skipped=0
+  t=810s acked=1619993 failed=0 inflight=7 skipped=0
+  t=815s acked=1629990 failed=0 inflight=9 skipped=0
+  t=820s acked=1639985 failed=0 inflight=15 skipped=0
+  t=825s acked=1649990 failed=0 inflight=10 skipped=0
+  t=830s acked=1659991 failed=0 inflight=5 skipped=0
+done: acked=1659996 failed=0 skipped=0  2000 rec/s  p50=5.2ms p99=7006.6ms
+loaded 1659996 acknowledged records from 1 run(s)
+  read 141419 records...
+  read 293308 records...
+  read 464483 records...
+  read 635053 records...
+  read 782030 records...
+  read 941315 records...
+  read 1085342 records...
+  read 1220805 records...
+  read 1356208 records...
+  read 1494665 records...
+  read 1633089 records...
+PASS  acked=1659996 found=1659996 missing=0 duplicates=24 offset_mismatch=0 unacked_present=0 read=1660020 in 56.3s
+[00:46:37] E3 done: /home/entryno1/Tierlog/results/e3/20261211-003116
+################ e8_tier_crash.sh ################
+[00:46:37] building CLI + bench tool
+[00:46:37] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-1] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.9s
+
+#4 [controller-3] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-1 internal] load metadata for docker.io/library/golang:1.27
+#5 DONE 0.6s
+
+#6 [controller-1 internal] load metadata for docker.io/library/alpine:3.22
+#6 DONE 0.6s
+
+#7 [controller-2 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-1 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#8 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-1 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-2 internal] load build context
+#10 transferring context: 109.07MB 0.5s done
+#10 DONE 0.5s
+
+#11 [controller-1 build 2/6] WORKDIR /src
+#11 CACHED
+
+#12 [controller-1 build 3/6] COPY go.mod go.sum ./
+#12 CACHED
+
+#13 [controller-1 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-2 build 5/6] COPY . .
+#14 DONE 0.2s
+
+#15 [controller-2 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.6s
+
+#16 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#16 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#19 [controller-3] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#19 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 done
+#19 exporting attestation manifest sha256:6986be657c52d5ed9fb40e2e24ce6a5fc884b2d7cb9097af7d5df2090c1cb06e 0.0s done
+#19 exporting manifest list sha256:54bc8962bd5836055d6d0de7502b5a1029a7b977c5cf8ac73464c5795199595e 0.0s done
+#19 naming to docker.io/library/tierlog:dev done
+#19 unpacking to docker.io/library/tierlog:dev
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.1s
+
+#20 [controller-2] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 done
+#20 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e 0.0s done
+#20 exporting attestation manifest sha256:22e8ea7529e7ef2308c07537347e2c211b41d66b36615dba2fcdfc2034c3e479 0.0s done
+#20 exporting manifest list sha256:eb3dbaa155a0ef612eac05a9b91cad6c77e4b5f33bcbb4e831c0d94337483ff3 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev 0.0s done
+#20 DONE 0.1s
+
+#21 [controller-1] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#21 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef 0.0s done
+#21 exporting attestation manifest sha256:e68600b0ee595fe28ed639fcb2acf5637660160759942644ec137480e077e419 0.0s done
+#21 exporting manifest list sha256:51bb35326f4d5aab5d1ccf8a773c46fcfa1957a192b1410b2dd0438bce53236d 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev 0.0s done
+#21 DONE 0.2s
+
+#22 [controller-3] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-2] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-1] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+[00:47:10] topic e8: 1 partitions, rf=3
+run rmxiqsrsg: topic=e8 rate=3000/s acks=all size=1024B duration=5m10s producers=1
+  t=  5s acked=14991 failed=0 inflight=9 skipped=0
+  t= 10s acked=29982 failed=0 inflight=18 skipped=0
+  t= 15s acked=44982 failed=0 inflight=18 skipped=0
+  t= 20s acked=59988 failed=0 inflight=12 skipped=0
+[00:47:33] round 1 tiered.after-upload-before-index on broker-2: crashed=yes, back in ISR after 35ms
+  t= 25s acked=74880 failed=0 inflight=120 skipped=0
+  t= 30s acked=89931 failed=0 inflight=69 skipped=0
+  t= 35s acked=104976 failed=0 inflight=24 skipped=0
+  t= 40s acked=116880 failed=0 inflight=3120 skipped=0
+[00:47:51] round 1 tiered.before-commit on broker-3: crashed=yes, back in ISR after 35ms
+  t= 45s acked=134958 failed=0 inflight=39 skipped=0
+  t= 50s acked=149985 failed=0 inflight=15 skipped=0
+  t= 55s acked=164994 failed=0 inflight=6 skipped=0
+[00:48:10] round 1 tiered.before-local-delete on broker-2: crashed=yes, back in ISR after 32ms
+  t= 60s acked=179997 failed=0 inflight=3 skipped=0
+  t= 65s acked=194937 failed=0 inflight=63 skipped=0
+  t= 70s acked=209994 failed=0 inflight=6 skipped=0
+  t= 75s acked=224988 failed=0 inflight=9 skipped=0
+[00:48:27] round 2 tiered.after-upload-before-index on broker-3: crashed=yes, back in ISR after 46ms
+  t= 80s acked=239985 failed=0 inflight=15 skipped=0
+  t= 85s acked=254991 failed=0 inflight=6 skipped=0
+  t= 90s acked=269979 failed=0 inflight=21 skipped=0
+  t= 95s acked=282186 failed=0 inflight=2814 skipped=0
+[00:48:46] round 2 tiered.before-commit on broker-2: crashed=yes, back in ISR after 40ms
+  t=100s acked=299997 failed=0 inflight=3 skipped=0
+  t=105s acked=314991 failed=0 inflight=9 skipped=0
+  t=110s acked=329982 failed=0 inflight=18 skipped=0
+[00:49:04] round 2 tiered.before-local-delete on broker-3: crashed=yes, back in ISR after 37ms
+  t=115s acked=344991 failed=0 inflight=9 skipped=0
+  t=120s acked=359982 failed=0 inflight=18 skipped=0
+  t=125s acked=374997 failed=0 inflight=3 skipped=0
+  t=130s acked=389943 failed=0 inflight=57 skipped=0
+  t=135s acked=404994 failed=0 inflight=6 skipped=0
+  t=140s acked=419991 failed=0 inflight=9 skipped=0
+  t=145s acked=434985 failed=0 inflight=15 skipped=0
+  t=150s acked=449994 failed=0 inflight=6 skipped=0
+  t=155s acked=464985 failed=0 inflight=15 skipped=0
+  t=160s acked=479991 failed=0 inflight=6 skipped=0
+  t=165s acked=494976 failed=0 inflight=24 skipped=0
+  t=170s acked=509979 failed=0 inflight=21 skipped=0
+  t=175s acked=524988 failed=0 inflight=12 skipped=0
+  t=180s acked=539985 failed=0 inflight=15 skipped=0
+  t=185s acked=554991 failed=0 inflight=9 skipped=0
+  t=190s acked=569979 failed=0 inflight=15 skipped=0
+  t=195s acked=584982 failed=0 inflight=18 skipped=0
+  t=200s acked=599985 failed=0 inflight=15 skipped=0
+  t=205s acked=614976 failed=0 inflight=24 skipped=0
+  t=210s acked=629997 failed=0 inflight=3 skipped=0
+  t=215s acked=644979 failed=0 inflight=21 skipped=0
+  t=220s acked=659991 failed=0 inflight=9 skipped=0
+  t=225s acked=674982 failed=0 inflight=18 skipped=0
+  t=230s acked=689982 failed=0 inflight=18 skipped=0
+  t=235s acked=704982 failed=0 inflight=18 skipped=0
+  t=240s acked=719988 failed=0 inflight=12 skipped=0
+  t=245s acked=734994 failed=0 inflight=6 skipped=0
+  t=250s acked=749997 failed=0 inflight=3 skipped=0
+  t=255s acked=764991 failed=0 inflight=9 skipped=0
+  t=260s acked=779979 failed=0 inflight=21 skipped=0
+  t=265s acked=794991 failed=0 inflight=9 skipped=0
+  t=270s acked=809979 failed=0 inflight=21 skipped=0
+  t=275s acked=824982 failed=0 inflight=15 skipped=0
+  t=280s acked=839988 failed=0 inflight=12 skipped=0
+  t=285s acked=854991 failed=0 inflight=9 skipped=0
+  t=290s acked=869988 failed=0 inflight=12 skipped=0
+  t=295s acked=884991 failed=0 inflight=9 skipped=0
+  t=300s acked=899991 failed=0 inflight=9 skipped=0
+  t=305s acked=914994 failed=0 inflight=6 skipped=0
+  t=310s acked=929982 failed=0 inflight=15 skipped=0
+done: acked=929997 failed=0 skipped=0  3000 rec/s  p50=4.3ms p99=911.2ms
+[00:52:20] waiting 90s for tiering and orphan cleanup
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+loaded 929997 acknowledged records from 1 run(s)
+  read 252210 records...
+  read 536013 records...
+  read 807507 records...
+PASS  acked=929997 found=929997 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=929997 in 17.4s
+[00:54:09] E8 done: /home/entryno1/Tierlog/results/e8/20261211-004637
+################ e5_e6_e7_tiering.sh ################
+[00:54:09] building CLI + bench tool
+[00:54:10] === tiering on ===
+[00:54:10] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-3 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-3] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.7s
+
+#4 [controller-1] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-2 internal] load metadata for docker.io/library/alpine:3.22
+#5 DONE 0.5s
+
+#6 [controller-3 internal] load metadata for docker.io/library/golang:1.27
+#6 DONE 0.5s
+
+#7 [controller-2 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-3 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#8 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-1 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-3 internal] load build context
+#10 transferring context: 60.41MB 0.3s done
+#10 DONE 0.3s
+
+#11 [controller-3 build 2/6] WORKDIR /src
+#11 CACHED
+
+#12 [controller-3 build 3/6] COPY go.mod go.sum ./
+#12 CACHED
+
+#13 [controller-2 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-3 build 5/6] COPY . .
+#14 DONE 0.3s
+
+#15 [controller-1 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.5s
+
+#16 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-1 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#17 [controller-2 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#16 [controller-2 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#18 [controller-2 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-1] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#19 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef done
+#19 exporting attestation manifest sha256:9a4977e77ac17cc4b044e929327c98bda515a5b97e6dbca6e1131d77b14af169 0.0s done
+#19 exporting manifest list sha256:8dcfc876c640cd9893c487fdeb2997728bb378113a144e737b7473987c6f912b 0.0s done
+#19 naming to docker.io/library/tierlog:dev done
+#19 unpacking to docker.io/library/tierlog:dev
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.1s
+
+#20 [controller-2] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 0.0s done
+#20 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e done
+#20 exporting attestation manifest sha256:5c80b05d14a01122c30a506268297cfaaa3329698fd060e9b4935546be2c87dc 0.0s done
+#20 exporting manifest list sha256:eef54f5c1b25b68d4f6f854f6ad9ec98827f6f29b19e0c7523988cbd443453ca 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev done
+#20 DONE 0.1s
+
+#21 [controller-3] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#21 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 0.0s done
+#21 exporting attestation manifest sha256:efe2d10014c1f80a46439bcb7c6962735d6ff077b5abb7dc885640769e8841a8 0.0s done
+#21 exporting manifest list sha256:b31bcea5247e90f3dc1a8929b58d4f19e29e61f829151127306fdd16906034f5 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev 0.0s done
+#21 DONE 0.2s
+
+#22 [controller-1] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-2] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-3] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+[00:54:42] topic e5: 3 partitions, rf=3
+run rmxir2gec: topic=e5 rate=5000/s acks=all size=1024B duration=1m30s producers=1
+  t=  5s acked=24940 failed=0 inflight=60 skipped=0
+  t= 10s acked=49945 failed=0 inflight=55 skipped=0
+  t= 15s acked=74945 failed=0 inflight=55 skipped=0
+  t= 20s acked=99876 failed=0 inflight=124 skipped=0
+  t= 25s acked=124945 failed=0 inflight=55 skipped=0
+  t= 30s acked=149950 failed=0 inflight=45 skipped=0
+  t= 35s acked=174896 failed=0 inflight=104 skipped=0
+  t= 40s acked=199959 failed=0 inflight=41 skipped=0
+  t= 45s acked=224900 failed=0 inflight=100 skipped=0
+  t= 50s acked=249963 failed=0 inflight=37 skipped=0
+  t= 55s acked=274875 failed=0 inflight=125 skipped=0
+  t= 60s acked=299969 failed=0 inflight=31 skipped=0
+  t= 65s acked=324862 failed=0 inflight=138 skipped=0
+  t= 70s acked=349918 failed=0 inflight=82 skipped=0
+  t= 75s acked=374953 failed=0 inflight=47 skipped=0
+  t= 80s acked=399962 failed=0 inflight=38 skipped=0
+  t= 85s acked=424947 failed=0 inflight=53 skipped=0
+done: acked=449995 failed=0 skipped=0  5000 rec/s  p50=4.3ms p99=32.5ms
+[00:56:12] waiting 90s for tiering to settle
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+[00:57:43] E5 tiering on: local disk 1 MiB total, object storage 454 MiB
+  trial  1: offset 115843  first record   29.8ms  1879 records in    61.0ms
+  trial  2: offset 125536  first record   12.3ms  1246 records in    42.3ms
+  trial  3: offset 37372  first record   37.2ms  1877 records in    73.0ms
+  trial  4: offset 46043  first record   12.4ms  1252 records in    42.4ms
+  trial  5: offset 142624  first record   12.0ms  1253 records in    43.0ms
+  trial  6: offset 24790  first record   13.4ms  1410 records in    45.3ms
+  trial  7: offset 73929  first record   18.0ms  1530 records in    47.1ms
+  trial  8: offset 107703  first record   26.9ms  1969 records in    62.2ms
+  trial  9: offset 51950  first record   15.1ms  1367 records in    45.8ms
+  trial 10: offset 119609  first record    8.7ms  1133 records in    38.5ms
+  trial 11: offset 67152  first record   12.6ms  1258 records in    39.7ms
+  trial 12: offset 68087  first record    7.5ms  1328 records in    39.9ms
+  trial 13: offset 9811  first record   11.4ms  1264 records in    40.8ms
+  trial 14: offset 126422  first record    9.1ms  1362 records in    39.2ms
+  trial 15: offset 68932  first record   14.7ms  1493 records in    43.6ms
+  trial 16: offset 30250  first record   30.1ms  1982 records in    56.8ms
+  trial 17: offset 61379  first record   24.6ms  1988 records in    50.8ms
+  trial 18: offset 64880  first record   15.2ms  1509 records in    45.9ms
+  trial 19: offset 96926  first record   22.4ms  1663 records in    48.2ms
+  trial 20: offset 122437  first record   12.6ms  1325 records in    41.9ms
+  trial 21: offset 93001  first record   21.0ms  1588 records in    51.5ms
+  trial 22: offset 120592  first record    4.8ms  1153 records in    37.9ms
+  trial 23: offset 89816  first record   22.1ms  1746 records in    51.7ms
+  trial 24: offset 98631  first record   31.0ms  1979 records in    62.1ms
+  trial 25: offset 18316  first record   31.5ms  1828 records in    65.2ms
+  trial 26: offset 91393  first record    5.3ms  1177 records in    34.5ms
+  trial 27: offset 38435  first record   23.8ms  1825 records in    53.1ms
+  trial 28: offset 90209  first record   11.1ms  1353 records in    42.6ms
+  trial 29: offset 74131  first record   11.0ms  1328 records in    37.0ms
+  trial 30: offset 68563  first record   23.6ms  1862 records in    53.0ms
+remote reads: first record p50=14.7ms p99=37.2ms; 1000 records p50=45.3ms p99=73.0ms; 32.7 MB/s
+  trial  1: offset 115843  first record   22.9ms  1879 records in    49.3ms
+  trial  2: offset 125536  first record    7.8ms  1246 records in    33.9ms
+  trial  3: offset 37372  first record   24.0ms  1877 records in    45.4ms
+  trial  4: offset 46043  first record    7.9ms  1252 records in    32.2ms
+  trial  5: offset 142624  first record    8.0ms  1253 records in    34.5ms
+  trial  6: offset 24790  first record    9.6ms  1410 records in    36.8ms
+  trial  7: offset 73929  first record   15.4ms  1530 records in    40.1ms
+  trial  8: offset 107703  first record   25.2ms  1969 records in    51.7ms
+  trial  9: offset 51950  first record   11.3ms  1367 records in    38.8ms
+  trial 10: offset 119609  first record    4.9ms  1133 records in    31.1ms
+  trial 11: offset 67152  first record    7.7ms  1258 records in    34.6ms
+  trial 12: offset 68087  first record    8.4ms  1328 records in    37.0ms
+  trial 13: offset 9811  first record    7.6ms  1264 records in    35.4ms
+  trial 14: offset 126422  first record   10.9ms  1362 records in    38.7ms
+  trial 15: offset 68932  first record   14.4ms  1493 records in    42.4ms
+  trial 16: offset 30250  first record   28.0ms  1982 records in    51.4ms
+  trial 17: offset 61379  first record   23.9ms  1988 records in    49.8ms
+  trial 18: offset 64880  first record   12.2ms  1509 records in    36.9ms
+  trial 19: offset 96926  first record   19.2ms  1663 records in    44.6ms
+  trial 20: offset 122437  first record   10.1ms  1325 records in    36.8ms
+  trial 21: offset 93001  first record   16.5ms  1588 records in    43.2ms
+  trial 22: offset 120592  first record    6.8ms  1153 records in    36.0ms
+  trial 23: offset 89816  first record   26.6ms  1746 records in    55.1ms
+  trial 24: offset 98631  first record   27.0ms  1979 records in    52.6ms
+  trial 25: offset 18316  first record   25.6ms  1828 records in    52.8ms
+  trial 26: offset 91393  first record    5.8ms  1177 records in    31.2ms
+  trial 27: offset 38435  first record   25.8ms  1825 records in    52.6ms
+  trial 28: offset 90209  first record   11.6ms  1353 records in    40.8ms
+  trial 29: offset 74131  first record   10.6ms  1328 records in    36.0ms
+  trial 30: offset 68563  first record   23.3ms  1862 records in    51.7ms
+remote reads: first record p50=11.6ms p99=28.0ms; 1000 records p50=38.8ms p99=55.1ms; 37.5 MB/s
+error: not enough local data: offsets [149877,149999) hold fewer than 1000 records (log start 0, local start 149877, hw 149999)
+[00:57:46] E7: replacing broker-3 with an empty disk
+ Container tierlog-broker-3-1 Stopping 
+ Container tierlog-broker-3-1 Stopped 
+Going to remove tierlog-broker-3-1
+ Container tierlog-broker-3-1 Removing 
+ Container tierlog-broker-3-1 Removed 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-broker-3-1 Started 
+[00:57:48] E7 tiering on: broker-3 back in every ISR after 1078ms, copied 0 MiB
+loaded 449995 acknowledged records from 1 run(s)
+  read 280645 records...
+PASS  acked=449995 found=449995 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=449995 in 7.6s
+[00:57:56] === tiering off ===
+[00:57:56] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-2] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.5s
+
+#4 [controller-3] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-1 internal] load metadata for docker.io/library/alpine:3.22
+#5 DONE 0.4s
+
+#6 [controller-2 internal] load metadata for docker.io/library/golang:1.27
+#6 DONE 0.4s
+
+#7 [controller-1 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-2 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#8 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-2 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#9 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-2 internal] load build context
+#10 transferring context: 28.90MB 0.2s done
+#10 transferring context: 28.90MB 0.2s done
+#10 DONE 0.2s
+
+#11 [controller-3 build 3/6] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [controller-3 build 2/6] WORKDIR /src
+#12 CACHED
+
+#13 [controller-3 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-3 build 5/6] COPY . .
+#14 DONE 0.2s
+
+#15 [controller-3 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.6s
+
+#16 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-1 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#16 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-2] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 0.0s done
+#19 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e 0.0s done
+#19 exporting attestation manifest sha256:99c3af0b8919e328752f2ef5c2cbc1d3c52722675eb09fcf82dd1d86ca3ff6b4 0.1s done
+#19 exporting manifest list sha256:08c8ff44c900256d43ca2eb95943d8afbcbfe5709adbda0026705f1a7eb84c83
+#19 exporting manifest list sha256:08c8ff44c900256d43ca2eb95943d8afbcbfe5709adbda0026705f1a7eb84c83 0.0s done
+#19 naming to docker.io/library/tierlog:dev done
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.2s
+
+#20 [controller-3] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#20 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 done
+#20 exporting attestation manifest sha256:43131eb392b0b2b57fc64d01a5da810f67c590e0f2c53590630197b64a8ab609 0.1s done
+#20 exporting manifest list sha256:63aac2e085cde899a0b20433da90259b208ce52f1e569f7aeb4ff80d758f6440 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev 0.0s done
+#20 DONE 0.2s
+
+#21 [controller-1] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 0.0s done
+#21 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef 0.0s done
+#21 exporting attestation manifest sha256:956ab44fe756747c9416412bd925074271dbce6a3eeabccfa3d5f93576970f48 0.1s done
+#21 exporting manifest list sha256:3fbc5fd722f3eb6110443698edc84bb6b2ebb4cd5e4612b2a3e981972251950e 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev 0.0s done
+#21 DONE 0.2s
+
+#22 [controller-3] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-2] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-1] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+[00:58:28] topic e5: 3 partitions, rf=3
+run rmxir7afb: topic=e5 rate=5000/s acks=all size=1024B duration=1m30s producers=1
+  t=  5s acked=24967 failed=0 inflight=33 skipped=0
+  t= 10s acked=49986 failed=0 inflight=14 skipped=0
+  t= 15s acked=74988 failed=0 inflight=12 skipped=0
+  t= 20s acked=99965 failed=0 inflight=30 skipped=0
+  t= 25s acked=124980 failed=0 inflight=20 skipped=0
+  t= 30s acked=149980 failed=0 inflight=20 skipped=0
+  t= 35s acked=174977 failed=0 inflight=18 skipped=0
+  t= 40s acked=199983 failed=0 inflight=12 skipped=0
+  t= 45s acked=224981 failed=0 inflight=19 skipped=0
+  t= 50s acked=249970 failed=0 inflight=30 skipped=0
+  t= 55s acked=274970 failed=0 inflight=30 skipped=0
+  t= 60s acked=299974 failed=0 inflight=26 skipped=0
+  t= 65s acked=324985 failed=0 inflight=15 skipped=0
+  t= 70s acked=349945 failed=0 inflight=55 skipped=0
+  t= 75s acked=374977 failed=0 inflight=23 skipped=0
+  t= 80s acked=399986 failed=0 inflight=14 skipped=0
+  t= 85s acked=424965 failed=0 inflight=35 skipped=0
+done: acked=449995 failed=0 skipped=0  5000 rec/s  p50=4.2ms p99=25.8ms
+[00:59:58] waiting 90s for tiering to settle
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+awk: warning: escape sequence `\{' treated as plain `{'
+[01:01:28] E5 tiering off: local disk 1342 MiB total, object storage 0 MiB
+[01:01:28] E7: replacing broker-3 with an empty disk
+ Container tierlog-broker-3-1 Stopping 
+ Container tierlog-broker-3-1 Stopped 
+Going to remove tierlog-broker-3-1
+ Container tierlog-broker-3-1 Removing 
+ Container tierlog-broker-3-1 Removed 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-broker-3-1 Started 
+[01:01:30] E7 tiering off: broker-3 back in every ISR after 40ms, copied 0 MiB
+loaded 449995 acknowledged records from 1 run(s)
+PASS  acked=449995 found=449995 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=449995 in 1.2s
+[01:01:32] E5/E6/E7 done: /home/entryno1/Tierlog/results/e5e6e7/20261211-005409
+################ e4_partition.sh ################
+[01:01:32] building CLI + bench tool
+[01:01:32] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-3 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-1] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.7s
+
+#4 [controller-3] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-2 internal] load metadata for docker.io/library/golang:1.27
+#5 DONE 0.5s
+
+#6 [controller-3 internal] load metadata for docker.io/library/alpine:3.22
+#6 DONE 0.5s
+
+#7 [controller-2 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-1 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#8 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-2 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-2 internal] load build context
+#10 transferring context: 28.90MB 0.1s done
+#10 DONE 0.1s
+
+#11 [controller-2 build 2/6] WORKDIR /src
+#11 CACHED
+
+#12 [controller-2 build 3/6] COPY go.mod go.sum ./
+#12 CACHED
+
+#13 [controller-2 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-1 build 5/6] COPY . .
+#14 DONE 0.2s
+
+#15 [controller-1 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.8s
+
+#16 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#16 CACHED
+
+#17 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#17 CACHED
+
+#18 [controller-1 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#16 [controller-2 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#16 CACHED
+
+#17 [controller-2 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#17 CACHED
+
+#18 [controller-2 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-1] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#19 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef done
+#19 exporting attestation manifest sha256:7ff9ba5377100a893397036b9db30ab8c1a2dddd608dbcc923f57e159a13e5ee 0.0s done
+#19 exporting manifest list sha256:b51c8c2b22c3ba1c8015575b7ebfabcf130fbca75e896a73ec699b58a9d83281 0.0s done
+#19 naming to docker.io/library/tierlog:dev done
+#19 unpacking to docker.io/library/tierlog:dev
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.1s
+
+#20 [controller-2] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 done
+#20 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e 0.0s done
+#20 exporting attestation manifest sha256:5787a01d6f82006597e6981df53f51888079279b29e0f9bea58395763edb8d33 0.0s done
+#20 exporting manifest list sha256:c662bf6ba9e301154a07fbbc54f07d790a449d0c3685663197eb054b5939f96a 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev done
+#20 DONE 0.1s
+
+#21 [controller-3] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#21 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 done
+#21 exporting attestation manifest sha256:959753ac7e85d484c460ecbad74fa2b5997ce3964dbbf110b534b938a2b17dd3 0.0s done
+#21 exporting manifest list sha256:14957a1b5635fb6b9c4f2748d1954aec0300afcc0cb081d9f58710bd3298ab59 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev done
+#21 DONE 0.2s
+
+#22 [controller-1] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-2] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-3] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+[01:02:04] topic e4: 3 partitions, rf=3
+run rmxirbxez: topic=e4 rate=2000/s acks=all size=1024B duration=5m0s producers=1
+  t=  5s acked=9959 failed=0 inflight=41 skipped=0
+  t= 10s acked=19991 failed=0 inflight=9 skipped=0
+  t= 15s acked=29993 failed=0 inflight=7 skipped=0
+  t= 20s acked=39990 failed=0 inflight=10 skipped=0
+  t= 25s acked=46667 failed=0 inflight=3333 skipped=0
+[01:02:32] split 1: isolated broker-3, new leader after 7965ms; holding 30s
+  t= 30s acked=53339 failed=0 inflight=6661 skipped=0
+  t= 35s acked=59994 failed=0 inflight=10006 skipped=0
+  t= 40s acked=66669 failed=0 inflight=13329 skipped=0
+  t= 45s acked=73335 failed=0 inflight=16663 skipped=0
+  t= 50s acked=80006 failed=0 inflight=19994 skipped=0
+  t= 55s acked=109965 failed=0 inflight=35 skipped=0
+  t= 60s acked=119989 failed=0 inflight=9 skipped=0
+[01:03:04] split 1 healed; broker-3 back in ISR after 2031ms
+  t= 65s acked=129990 failed=0 inflight=8 skipped=0
+  t= 70s acked=139987 failed=0 inflight=13 skipped=0
+  t= 75s acked=149981 failed=0 inflight=19 skipped=0
+  t= 80s acked=159989 failed=0 inflight=11 skipped=0
+  t= 85s acked=163481 failed=0 inflight=6519 skipped=0
+[01:03:32] split 2: isolated broker-1, new leader after 7864ms; holding 30s
+  t= 90s acked=166815 failed=0 inflight=13185 skipped=0
+  t= 95s acked=170146 failed=0 inflight=19854 skipped=0
+  t=100s acked=173482 failed=0 inflight=26518 skipped=0
+  t=105s acked=176814 failed=0 inflight=33186 skipped=0
+  t=110s acked=180147 failed=0 inflight=39853 skipped=0
+  t=115s acked=229983 failed=0 inflight=17 skipped=0
+  t=120s acked=239993 failed=0 inflight=5 skipped=0
+[01:04:04] split 2 healed; broker-1 back in ISR after 2036ms
+  t=125s acked=249988 failed=0 inflight=12 skipped=0
+  t=130s acked=259991 failed=0 inflight=9 skipped=0
+  t=135s acked=269971 failed=0 inflight=27 skipped=0
+  t=140s acked=279981 failed=0 inflight=19 skipped=0
+  t=145s acked=286716 failed=0 inflight=3284 skipped=0
+[01:04:32] split 3: isolated broker-3, new leader after 7983ms; holding 30s
+  t=150s acked=293378 failed=0 inflight=6622 skipped=0
+  t=155s acked=300052 failed=0 inflight=9949 skipped=0
+  t=160s acked=306726 failed=0 inflight=13274 skipped=0
+  t=165s acked=313378 failed=0 inflight=16622 skipped=0
+  t=170s acked=320061 failed=0 inflight=19939 skipped=0
+  t=175s acked=349974 failed=0 inflight=24 skipped=0
+[01:05:02] split 3 healed; broker-3 back in ISR after 45ms
+  t=180s acked=359991 failed=0 inflight=7 skipped=0
+  t=185s acked=369983 failed=0 inflight=17 skipped=0
+  t=190s acked=379985 failed=0 inflight=15 skipped=0
+  t=195s acked=389983 failed=0 inflight=17 skipped=0
+  t=200s acked=399993 failed=0 inflight=5 skipped=0
+  t=205s acked=409969 failed=0 inflight=29 skipped=0
+  t=210s acked=419994 failed=0 inflight=6 skipped=0
+  t=215s acked=429990 failed=0 inflight=10 skipped=0
+  t=220s acked=439979 failed=0 inflight=21 skipped=0
+  t=225s acked=449980 failed=0 inflight=20 skipped=0
+  t=230s acked=459991 failed=0 inflight=9 skipped=0
+  t=235s acked=469982 failed=0 inflight=18 skipped=0
+  t=240s acked=479991 failed=0 inflight=9 skipped=0
+  t=245s acked=489986 failed=0 inflight=12 skipped=0
+  t=250s acked=499995 failed=0 inflight=5 skipped=0
+  t=255s acked=509970 failed=0 inflight=30 skipped=0
+  t=260s acked=519993 failed=0 inflight=7 skipped=0
+  t=265s acked=529979 failed=0 inflight=19 skipped=0
+  t=270s acked=539993 failed=0 inflight=7 skipped=0
+  t=275s acked=549991 failed=0 inflight=7 skipped=0
+  t=280s acked=559988 failed=0 inflight=12 skipped=0
+  t=285s acked=569987 failed=0 inflight=11 skipped=0
+  t=290s acked=579993 failed=0 inflight=7 skipped=0
+  t=295s acked=589987 failed=0 inflight=14 skipped=0
+done: acked=599998 failed=0 skipped=0  2000 rec/s  p50=4.8ms p99=27963.6ms
+loaded 599998 acknowledged records from 1 run(s)
+  read 122800 records...
+  read 287387 records...
+  read 446950 records...
+PASS  acked=599998 found=599998 missing=0 duplicates=14 offset_mismatch=0 unacked_present=0 read=600012 in 18.0s
+[01:07:23] E4 done: /home/entryno1/Tierlog/results/e4/20261211-010132
+################ e2_acks.sh ################
+[01:07:23] building CLI + bench tool
+[01:07:23] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-3 internal] load build definition from Dockerfile
+#2 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-1] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.7s
+
+#4 [controller-3] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-3 internal] load metadata for docker.io/library/alpine:3.22
+#5 DONE 0.5s
+
+#6 [controller-2 internal] load metadata for docker.io/library/golang:1.27
+#6 DONE 0.5s
+
+#7 [controller-2 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-3 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#8 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-1 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-2 internal] load build context
+#10 transferring context: 38.96MB 0.2s done
+#10 DONE 0.2s
+
+#11 [controller-1 build 3/6] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [controller-1 build 2/6] WORKDIR /src
+#12 CACHED
+
+#13 [controller-1 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-1 build 5/6] COPY . .
+#14 DONE 0.3s
+
+#15 [controller-3 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.7s
+
+#16 [controller-2 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-2 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-2 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#17 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#16 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-3] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#19 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 done
+#19 exporting attestation manifest sha256:5f33663474ad2a1b89e208fea5a56e91bc3d80aa4d8a91d339391761d5ccd774 0.1s done
+#19 exporting manifest list sha256:245aee5a74793b542bc57ec5ceceb22b13b14f6f0a4910ed80e901490378792e
+#19 exporting manifest list sha256:245aee5a74793b542bc57ec5ceceb22b13b14f6f0a4910ed80e901490378792e 0.0s done
+#19 naming to docker.io/library/tierlog:dev 0.0s done
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.1s
+
+#20 [controller-1] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 0.0s done
+#20 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef 0.0s done
+#20 exporting attestation manifest sha256:debceb07979e1e79c81b8236cf9ec2686bb4efe9ed3c23efc89a8bc32b08783c 0.1s done
+#20 exporting manifest list sha256:a48a4b2481657d0441cb69a300a35c6d07955093b3df6262480656af8f39d10d 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev done
+#20 DONE 0.1s
+
+#21 [controller-2] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 0.0s done
+#21 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e 0.0s done
+#21 exporting attestation manifest sha256:6672e172b3f98e3a08ed39408047031b56074d09726f2b1a597849ad73b859eb 0.1s done
+#21 exporting manifest list sha256:9728c35c4e65e8c99bd2efa6075e1dad9e1454ea383f67b418fd25c1ce875a81 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev done
+#21 DONE 0.2s
+
+#22 [controller-3] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-1] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-2] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+[01:07:55] topic e2: 6 partitions, rf=3
+run rmxirjgg7: topic=e2 rate=2000/s acks=1 size=1024B duration=45s producers=1
+  t=  5s acked=9972 failed=0 inflight=28 skipped=0
+  t= 10s acked=19943 failed=0 inflight=57 skipped=0
+  t= 15s acked=29974 failed=0 inflight=26 skipped=0
+  t= 20s acked=39976 failed=0 inflight=22 skipped=0
+  t= 25s acked=49978 failed=0 inflight=20 skipped=0
+  t= 30s acked=59996 failed=0 inflight=4 skipped=0
+  t= 35s acked=69992 failed=0 inflight=8 skipped=0
+  t= 40s acked=79982 failed=0 inflight=18 skipped=0
+done: acked=89998 failed=0 skipped=0  2000 rec/s  p50=4.0ms p99=28.2ms
+run rmxirkf9h: topic=e2 rate=5000/s acks=1 size=1024B duration=45s producers=1
+  t=  5s acked=24973 failed=0 inflight=27 skipped=0
+  t= 10s acked=49978 failed=0 inflight=22 skipped=0
+  t= 15s acked=74974 failed=0 inflight=26 skipped=0
+  t= 20s acked=99977 failed=0 inflight=23 skipped=0
+  t= 25s acked=124975 failed=0 inflight=25 skipped=0
+  t= 30s acked=149976 failed=0 inflight=24 skipped=0
+  t= 35s acked=174978 failed=0 inflight=22 skipped=0
+  t= 40s acked=199978 failed=0 inflight=22 skipped=0
+done: acked=224995 failed=0 skipped=0  5000 rec/s  p50=4.1ms p99=45.9ms
+run rmxirle2d: topic=e2 rate=10000/s acks=1 size=1024B duration=45s producers=1
+  t=  5s acked=49950 failed=0 inflight=50 skipped=0
+  t= 10s acked=99925 failed=0 inflight=55 skipped=0
+  t= 15s acked=149946 failed=0 inflight=54 skipped=0
+  t= 20s acked=199977 failed=0 inflight=3 skipped=0
+  t= 25s acked=249937 failed=0 inflight=63 skipped=0
+  t= 30s acked=299970 failed=0 inflight=20 skipped=0
+  t= 35s acked=349947 failed=0 inflight=53 skipped=0
+  t= 40s acked=399932 failed=0 inflight=58 skipped=0
+done: acked=449990 failed=0 skipped=0  10000 rec/s  p50=3.9ms p99=45.6ms
+run rmxirmcww: topic=e2 rate=2000/s acks=all size=1024B duration=45s producers=1
+  t=  5s acked=9989 failed=0 inflight=11 skipped=0
+  t= 10s acked=19988 failed=0 inflight=12 skipped=0
+  t= 15s acked=29990 failed=0 inflight=10 skipped=0
+  t= 20s acked=39991 failed=0 inflight=9 skipped=0
+  t= 25s acked=49994 failed=0 inflight=4 skipped=0
+  t= 30s acked=59991 failed=0 inflight=9 skipped=0
+  t= 35s acked=69986 failed=0 inflight=14 skipped=0
+  t= 40s acked=79993 failed=0 inflight=7 skipped=0
+done: acked=89998 failed=0 skipped=0  2000 rec/s  p50=5.0ms p99=24.1ms
+run rmxirnbp6: topic=e2 rate=5000/s acks=all size=1024B duration=45s producers=1
+  t=  5s acked=24969 failed=0 inflight=26 skipped=0
+  t= 10s acked=49983 failed=0 inflight=17 skipped=0
+  t= 15s acked=74973 failed=0 inflight=27 skipped=0
+  t= 20s acked=99982 failed=0 inflight=18 skipped=0
+  t= 25s acked=124971 failed=0 inflight=29 skipped=0
+  t= 30s acked=149945 failed=0 inflight=50 skipped=0
+  t= 35s acked=174975 failed=0 inflight=25 skipped=0
+  t= 40s acked=199970 failed=0 inflight=30 skipped=0
+done: acked=224995 failed=0 skipped=0  5000 rec/s  p50=4.5ms p99=27.4ms
+run rmxiroaik: topic=e2 rate=10000/s acks=all size=1024B duration=45s producers=1
+  t=  5s acked=49956 failed=0 inflight=44 skipped=0
+  t= 10s acked=99918 failed=0 inflight=72 skipped=0
+  t= 15s acked=149950 failed=0 inflight=50 skipped=0
+  t= 20s acked=199950 failed=0 inflight=50 skipped=0
+  t= 25s acked=249934 failed=0 inflight=56 skipped=0
+  t= 30s acked=299904 failed=0 inflight=96 skipped=0
+  t= 35s acked=349936 failed=0 inflight=64 skipped=0
+  t= 40s acked=399960 failed=0 inflight=30 skipped=0
+done: acked=449990 failed=0 skipped=0  10000 rec/s  p50=4.3ms p99=29.9ms
+[01:12:26] topic e2c-1-1: 3 partitions, rf=3
+run rmxirp9pn: topic=e2c-1-1 rate=5000/s acks=1 size=1024B duration=40s producers=1
+  t=  5s acked=24974 failed=0 inflight=26 skipped=0
+  t= 10s acked=49990 failed=0 inflight=10 skipped=0
+  t= 15s acked=74975 failed=0 inflight=25 skipped=0
+[01:12:42] acks=1 trial 1: killing leader broker-1
+ Container tierlog-broker-1-1 Killing 
+ Container tierlog-broker-1-1 Killed 
+  t= 20s acked=92018 failed=0 inflight=7972 skipped=0
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-broker-1-1 Started 
+  t= 25s acked=124974 failed=0 inflight=16 skipped=0
+  t= 30s acked=149980 failed=0 inflight=15 skipped=0
+  t= 35s acked=174978 failed=0 inflight=22 skipped=0
+done: acked=199995 failed=0 skipped=0  5000 rec/s  p50=3.9ms p99=6944.2ms
+loaded 199995 acknowledged records from 1 run(s)
+PASS  acked=199995 found=199995 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=199995 in 0.6s
+[01:13:08] topic e2c-1-2: 3 partitions, rf=3
+run rmxirq63f: topic=e2c-1-2 rate=5000/s acks=1 size=1024B duration=40s producers=1
+  t=  5s acked=24985 failed=0 inflight=15 skipped=0
+  t= 10s acked=49973 failed=0 inflight=32 skipped=0
+[01:13:24] acks=1 trial 2: killing leader broker-3
+  t= 15s acked=74980 failed=0 inflight=10 skipped=0
+ Container tierlog-broker-3-1 Killing 
+ Container tierlog-broker-3-1 Killed 
+  t= 20s acked=91800 failed=0 inflight=8200 skipped=0
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-broker-3-1 Started 
+  t= 25s acked=124985 failed=0 inflight=15 skipped=0
+  t= 30s acked=149983 failed=0 inflight=17 skipped=0
+  t= 35s acked=174982 failed=0 inflight=13 skipped=0
+done: acked=199990 failed=0 skipped=0  5000 rec/s  p50=4.0ms p99=6954.4ms
+loaded 199990 acknowledged records from 1 run(s)
+PASS  acked=199990 found=199990 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=199990 in 0.6s
+[01:13:50] topic e2c-1-3: 3 partitions, rf=3
+run rmxirr2i2: topic=e2c-1-3 rate=5000/s acks=1 size=1024B duration=40s producers=1
+  t=  5s acked=24975 failed=0 inflight=25 skipped=0
+  t= 10s acked=49981 failed=0 inflight=14 skipped=0
+  t= 15s acked=74975 failed=0 inflight=25 skipped=0
+[01:14:05] acks=1 trial 3: killing leader broker-2
+ Container tierlog-broker-2-1 Killing 
+ Container tierlog-broker-2-1 Killed 
+  t= 20s acked=91837 failed=0 inflight=8158 skipped=0
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-2-1 Started 
+  t= 25s acked=124958 failed=0 inflight=42 skipped=0
+  t= 30s acked=149973 failed=0 inflight=22 skipped=0
+  t= 35s acked=174980 failed=0 inflight=20 skipped=0
+  t= 40s acked=199970 failed=0 inflight=25 skipped=0
+done: acked=199995 failed=0 skipped=0  5000 rec/s  p50=3.9ms p99=6955.2ms
+loaded 199995 acknowledged records from 1 run(s)
+FAIL  acked=199995 found=199977 missing=18 duplicates=0 offset_mismatch=10 unacked_present=0 read=199977 in 0.6s
+[01:14:32] topic e2c-all-1: 3 partitions, rf=3
+run rmxirrysk: topic=e2c-all-1 rate=5000/s acks=all size=1024B duration=40s producers=1
+  t=  5s acked=24975 failed=0 inflight=25 skipped=0
+  t= 10s acked=49984 failed=0 inflight=16 skipped=0
+  t= 15s acked=74975 failed=0 inflight=25 skipped=0
+[01:14:47] acks=all trial 1: killing leader broker-3
+ Container tierlog-broker-3-1 Killing 
+ Container tierlog-broker-3-1 Killed 
+  t= 20s acked=75735 failed=0 inflight=24265 skipped=0
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-broker-3-1 Started 
+  t= 25s acked=124975 failed=0 inflight=25 skipped=0
+  t= 30s acked=149965 failed=0 inflight=25 skipped=0
+  t= 35s acked=174966 failed=0 inflight=34 skipped=0
+done: acked=199995 failed=0 skipped=0  5000 rec/s  p50=5.5ms p99=7048.0ms
+loaded 199995 acknowledged records from 1 run(s)
+PASS  acked=199995 found=199995 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=199995 in 0.4s
+[01:15:13] topic e2c-all-2: 3 partitions, rf=3
+run rmxirsuk3: topic=e2c-all-2 rate=5000/s acks=all size=1024B duration=40s producers=1
+  t=  5s acked=24985 failed=0 inflight=20 skipped=0
+  t= 10s acked=49979 failed=0 inflight=21 skipped=0
+  t= 15s acked=74970 failed=0 inflight=30 skipped=0
+[01:15:29] acks=all trial 2: killing leader broker-2
+ Container tierlog-broker-2-1 Killing 
+ Container tierlog-broker-2-1 Killed 
+  t= 20s acked=75585 failed=0 inflight=24415 skipped=0
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-2-1 Started 
+  t= 25s acked=124983 failed=0 inflight=17 skipped=0
+  t= 30s acked=149982 failed=0 inflight=18 skipped=0
+  t= 35s acked=174975 failed=0 inflight=25 skipped=0
+done: acked=199995 failed=0 skipped=0  5000 rec/s  p50=5.5ms p99=7030.5ms
+loaded 199995 acknowledged records from 1 run(s)
+PASS  acked=199995 found=199995 missing=0 duplicates=0 offset_mismatch=0 unacked_present=0 read=199995 in 0.6s
+[01:15:55] topic e2c-all-3: 3 partitions, rf=3
+run rmxirtqs0: topic=e2c-all-3 rate=5000/s acks=all size=1024B duration=40s producers=1
+  t=  5s acked=24928 failed=0 inflight=67 skipped=0
+  t= 10s acked=49975 failed=0 inflight=25 skipped=0
+  t= 15s acked=74990 failed=0 inflight=10 skipped=0
+[01:16:10] acks=all trial 3: killing leader broker-1
+ Container tierlog-broker-1-1 Killing 
+ Container tierlog-broker-1-1 Killed 
+  t= 20s acked=75485 failed=0 inflight=24515 skipped=0
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-broker-1-1 Started 
+  t= 25s acked=124970 failed=0 inflight=30 skipped=0
+  t= 30s acked=149964 failed=0 inflight=36 skipped=0
+  t= 35s acked=174945 failed=0 inflight=55 skipped=0
+done: acked=199995 failed=0 skipped=0  5000 rec/s  p50=5.5ms p99=7059.0ms
+loaded 199995 acknowledged records from 1 run(s)
+PASS  acked=199995 found=199995 missing=0 duplicates=10 offset_mismatch=0 unacked_present=0 read=200005 in 0.4s
+[01:16:36] E2 done: /home/entryno1/Tierlog/results/e2/20261211-010723
+################ e1_scaling.sh ################
+[01:16:36] building CLI + bench tool
+[01:16:36] Series A: partitions on 3 brokers
+[01:16:36] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-1] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.7s
+
+#4 [controller-2] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-1 internal] load metadata for docker.io/library/golang:1.27
+#5 DONE 0.5s
+
+#6 [controller-1 internal] load metadata for docker.io/library/alpine:3.22
+#6 DONE 0.5s
+
+#7 [controller-1 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-2 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#8 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-1 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#9 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-1 internal] load build context
+#10 transferring context: 174.72MB 0.7s done
+#10 transferring context: 174.72MB 0.7s done
+#10 DONE 0.7s
+
+#11 [controller-1 build 3/6] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [controller-1 build 2/6] WORKDIR /src
+#12 CACHED
+
+#13 [controller-1 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-1 build 5/6] COPY . .
+#14 DONE 0.4s
+
+#15 [controller-3 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.6s
+
+#16 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#16 CACHED
+
+#17 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#17 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#17 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#17 CACHED
+
+#16 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#16 CACHED
+
+#18 [controller-2 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-2] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 done
+#19 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e done
+#19 exporting attestation manifest sha256:e0274721e0077f448d2b976d8f7a79565602f201ec4e2db539d326a70e0349d2 0.0s done
+#19 exporting manifest list sha256:7ef29e49fac8bfd7bf29d171de4ddfb98b69fb6444ada37813ef4bb53fc1372d 0.0s done
+#19 naming to docker.io/library/tierlog:dev done
+#19 unpacking to docker.io/library/tierlog:dev
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.1s
+
+#20 [controller-1] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#20 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef 0.0s done
+#20 exporting attestation manifest sha256:f5c76bbfe0aa55d91460b7644dbfb570e5a542ea7efb926acb2cb62624448a85 0.0s done
+#20 exporting manifest list sha256:376a840febbd7bd882ab17bafbbf5ab8588add66b3123cc4bf2f294bdd0042c8 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev 0.0s done
+#20 DONE 0.1s
+
+#21 [controller-3] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#21 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 0.0s done
+#21 exporting attestation manifest sha256:dbbb44e716ed779075a32cdc87506ae9c81a2ad128740d5d06ea7c0e9e8e7adb 0.0s done
+#21 exporting manifest list sha256:53df5489e97385d49384d1a67182d443bb9f282a9635af0a209090dd24954154 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev 0.0s done
+#21 DONE 0.2s
+
+#22 [controller-2] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [controller-1] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-3] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+[01:17:09] topic e1p1: 1 partitions, rf=3
+run rmxirvc1c: topic=e1p1 rate=0/s acks=all size=1024B duration=1m0s producers=4
+  t=  5s acked=304672 failed=0 inflight=20000 skipped=0
+  t= 10s acked=595984 failed=0 inflight=20000 skipped=0
+  t= 15s acked=827824 failed=0 inflight=20000 skipped=0
+  t= 20s acked=1088896 failed=0 inflight=20000 skipped=0
+  t= 25s acked=1360048 failed=0 inflight=20000 skipped=0
+  t= 30s acked=1598944 failed=0 inflight=20000 skipped=0
+  t= 35s acked=1836442 failed=0 inflight=20000 skipped=0
+  t= 40s acked=2121706 failed=0 inflight=20000 skipped=0
+  t= 45s acked=2379574 failed=0 inflight=20000 skipped=0
+  t= 50s acked=2661814 failed=0 inflight=20000 skipped=0
+  t= 55s acked=2951110 failed=0 inflight=20000 skipped=0
+done: acked=3260316 failed=0 skipped=0  53611 rec/s  p50=402.5ms p99=676.7ms
+[01:18:11] topic e1p3: 3 partitions, rf=3
+run rmxirwnwj: topic=e1p3 rate=0/s acks=all size=1024B duration=1m0s producers=4
+  t=  5s acked=524463 failed=0 inflight=20000 skipped=0
+  t= 10s acked=1037182 failed=0 inflight=20000 skipped=0
+  t= 15s acked=1514339 failed=0 inflight=20000 skipped=0
+  t= 20s acked=1951482 failed=0 inflight=20000 skipped=0
+  t= 25s acked=2461515 failed=0 inflight=20000 skipped=0
+  t= 30s acked=2959931 failed=0 inflight=20000 skipped=0
+  t= 35s acked=3496293 failed=0 inflight=20000 skipped=0
+  t= 40s acked=4015211 failed=0 inflight=20000 skipped=0
+  t= 45s acked=4590424 failed=0 inflight=20000 skipped=0
+  t= 50s acked=5142159 failed=0 inflight=20000 skipped=0
+  t= 55s acked=5700469 failed=0 inflight=20000 skipped=0
+  t= 60s acked=6245416 failed=0 inflight=20000 skipped=0
+done: acked=6265416 failed=0 skipped=0  105131 rec/s  p50=181.5ms p99=391.9ms
+[01:19:14] topic e1p6: 6 partitions, rf=3
+run rmxiry0gl: topic=e1p6 rate=0/s acks=all size=1024B duration=1m0s producers=4
+  t=  5s acked=555676 failed=0 inflight=20000 skipped=0
+  t= 10s acked=1147207 failed=0 inflight=20000 skipped=0
+  t= 15s acked=1758923 failed=0 inflight=20000 skipped=0
+  t= 20s acked=2362590 failed=0 inflight=20000 skipped=0
+  t= 25s acked=2981374 failed=0 inflight=20000 skipped=0
+  t= 30s acked=3590851 failed=0 inflight=20000 skipped=0
+  t= 35s acked=4206793 failed=0 inflight=20000 skipped=0
+  t= 40s acked=4851754 failed=0 inflight=20000 skipped=0
+  t= 45s acked=5240001 failed=0 inflight=20000 skipped=0
+  t= 50s acked=5431474 failed=0 inflight=20000 skipped=0
+  t= 55s acked=5614058 failed=0 inflight=20000 skipped=0
+done: acked=5828227 failed=0 skipped=0  89984 rec/s  p50=169.4ms p99=841.0ms
+[01:20:18] topic e1p12: 12 partitions, rf=3
+run rmxirzd6s: topic=e1p12 rate=0/s acks=all size=1024B duration=1m0s producers=4
+  t=  5s acked=273303 failed=0 inflight=20000 skipped=0
+  t= 10s acked=613383 failed=0 inflight=20000 skipped=0
+  t= 15s acked=1005421 failed=0 inflight=20000 skipped=0
+  t= 20s acked=1405689 failed=0 inflight=20000 skipped=0
+  t= 25s acked=1805557 failed=0 inflight=20000 skipped=0
+  t= 30s acked=2123201 failed=0 inflight=20000 skipped=0
+  t= 35s acked=2427723 failed=0 inflight=20000 skipped=0
+  t= 40s acked=2748870 failed=0 inflight=20000 skipped=0
+  t= 45s acked=3052932 failed=0 inflight=20000 skipped=0
+  t= 50s acked=3364900 failed=0 inflight=20000 skipped=0
+  t= 55s acked=3668976 failed=0 inflight=20000 skipped=0
+done: acked=3963046 failed=0 skipped=0  65280 rec/s  p50=278.9ms p99=757.9ms
+[01:21:19] Series B: brokers (rf=1, 12 partitions)
+[01:21:19] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-1] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.9s
+
+#4 [controller-1] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#4 CACHED
+
+#5 [controller-3 internal] load metadata for docker.io/library/golang:1.27
+#5 DONE 0.6s
+
+#6 [controller-3 internal] load metadata for docker.io/library/alpine:3.22
+#6 DONE 0.6s
+
+#7 [controller-1 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-3 internal] load build context
+#8 DONE 0.0s
+
+#9 [controller-3 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#9 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.1s done
+#9 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.1s done
+#9 DONE 0.1s
+
+#10 [controller-3 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#10 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.1s done
+#10 DONE 0.1s
+
+#8 [controller-2 internal] load build context
+#8 transferring context: 1.04GB 4.9s
+#8 transferring context: 1.31GB 6.0s done
+#8 transferring context: 1.31GB 6.0s done
+#8 DONE 6.1s
+
+#11 [controller-2 build 3/6] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [controller-2 build 2/6] WORKDIR /src
+#12 CACHED
+
+#13 [controller-1 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-1 build 5/6] COPY . .
+#14 DONE 2.1s
+
+#15 [controller-3 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 11.2s
+
+#16 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-1 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#16 [controller-2 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-2 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#19 [controller-3] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#19 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 done
+#19 exporting attestation manifest sha256:f861418de9030f9bdd46f774320201da79f113f3298cabcf0efaf8ebdc317d57 0.0s done
+#19 exporting manifest list sha256:c6230264cde9b879cc8773665ca9bf2ae8cf5d77ead420bd41c6c2c775102cad 0.0s done
+#19 naming to docker.io/library/tierlog:dev
+#19 naming to docker.io/library/tierlog:dev 0.0s done
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.1s
+
+#20 [controller-2] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 done
+#20 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e 0.0s done
+#20 exporting attestation manifest sha256:726bf7bc9ec3d0740125cebb9082bb59257958c6e3c279c332f5288492702d39 0.0s done
+#20 exporting manifest list sha256:c1e84087d289f8e37c4e0fd6730a3860c94e5d180c2ceea817be3b774b39fc90 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev 0.0s done
+#20 DONE 0.2s
+
+#21 [controller-1] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#21 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef 0.0s done
+#21 exporting attestation manifest sha256:e40097003c5a808ebd397eb33aab935ba7593ee65ce8e434322d7d4fed6b3321 0.0s done
+#21 exporting manifest list sha256:a122357c7556cb7866e2b9416ac3e9a420a9878346839a3f84e5f4011cbfc68a 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev 0.0s done
+#21 DONE 0.2s
+
+#22 [controller-3] resolving provenance for metadata file
+#22 DONE 0.1s
+
+#23 [controller-2] resolving provenance for metadata file
+#23 DONE 0.1s
+
+#24 [controller-1] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-3-1 Stopping 
+ Container tierlog-broker-2-1 Stopping 
+ Container tierlog-broker-3-1 Stopped 
+ Container tierlog-broker-2-1 Stopped 
+[01:22:32] topic e1b1: 12 partitions, rf=1
+run rmxis29b6: topic=e1b1 rate=0/s acks=1 size=1024B duration=1m0s producers=4
+  t=  5s acked=1510423 failed=0 inflight=20000 skipped=0
+  t= 10s acked=2818127 failed=0 inflight=20000 skipped=0
+  t= 15s acked=4372232 failed=0 inflight=20000 skipped=0
+  t= 20s acked=6045310 failed=0 inflight=20000 skipped=0
+  t= 25s acked=7701681 failed=0 inflight=20000 skipped=0
+  t= 30s acked=9334482 failed=0 inflight=20000 skipped=0
+  t= 35s acked=10777434 failed=0 inflight=20000 skipped=0
+  t= 40s acked=11338655 failed=0 inflight=20000 skipped=0
+  t= 45s acked=11890930 failed=0 inflight=20000 skipped=0
+  t= 50s acked=12435915 failed=0 inflight=20000 skipped=0
+  t= 55s acked=12998148 failed=0 inflight=20000 skipped=0
+done: acked=13610147 failed=0 skipped=0  205033 rec/s  p50=58.5ms p99=382.9ms
+[01:23:37] starting a fresh cluster 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-1 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-2] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.5s
+
+#4 [controller-2] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-2 internal] load metadata for docker.io/library/alpine:3.22
+#5 DONE 0.4s
+
+#6 [controller-3 internal] load metadata for docker.io/library/golang:1.27
+#6 DONE 0.4s
+
+#7 [controller-1 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-3 internal] load build context
+#8 DONE 0.0s
+
+#9 [controller-3 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#9 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.1s done
+#9 DONE 0.1s
+
+#10 [controller-2 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#10 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.1s done
+#10 DONE 0.1s
+
+#8 [controller-1 internal] load build context
+#8 transferring context: 919.53MB 4.2s done
+#8 DONE 4.3s
+
+#11 [controller-1 build 2/6] WORKDIR /src
+#11 CACHED
+
+#12 [controller-1 build 3/6] COPY go.mod go.sum ./
+#12 CACHED
+
+#13 [controller-2 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-2 build 5/6] COPY . .
+#14 DONE 4.4s
+
+#15 [controller-2 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 10.9s
+
+#16 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#16 CACHED
+
+#17 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#17 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#17 [controller-1 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#17 CACHED
+
+#16 [controller-1 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#16 CACHED
+
+#18 [controller-1 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-1] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 done
+#19 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef done
+#19 exporting attestation manifest sha256:6715e174e03ffee904dc794696bf09df184fe8b193ca41755783a9f2a6a15f46 0.1s done
+#19 exporting manifest list sha256:a2545480ee80e23b1946d0f525ed7e599519fc85dcc4534a02a8ff4dd70c052d
+#19 exporting manifest list sha256:a2545480ee80e23b1946d0f525ed7e599519fc85dcc4534a02a8ff4dd70c052d 0.0s done
+#19 naming to docker.io/library/tierlog:dev 0.0s done
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.2s
+
+#20 [controller-3] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 0.0s done
+#20 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 0.0s done
+#20 exporting attestation manifest sha256:c6bfe039f320f15231ba141feb01c0de2660e5e08dabbee73be2f32b0dcce3e4 0.1s done
+#20 exporting manifest list sha256:ca9affb1ba4d9d1d01391f7b8892c155fedc96d00c311056e7f37118570d6d77 0.0s done
+#20 naming to docker.io/library/tierlog:dev 0.0s done
+#20 unpacking to docker.io/library/tierlog:dev 0.0s done
+#20 DONE 0.2s
+
+#21 [controller-2] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 0.0s done
+#21 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e 0.0s done
+#21 exporting attestation manifest sha256:5d2ac18c753bf3addf932433091300a37e0ffe9dc2828c5914465fe198cebad7 0.1s done
+#21 exporting manifest list sha256:97f7860b1b273527d4bbe55c887a31e52b59ae37d3a5d5976cfc677dd2aea5aa 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev 0.0s done
+#21 DONE 0.3s
+
+#22 [controller-1] resolving provenance for metadata file
+#22 DONE 0.1s
+
+#23 [controller-2] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-3] resolving provenance for metadata file
+#24 DONE 0.1s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+[01:24:26] topic e1b3: 12 partitions, rf=1
+run rmxis4opg: topic=e1b3 rate=0/s acks=1 size=1024B duration=1m0s producers=4
+  t=  6s acked=1677898 failed=0 inflight=20000 skipped=0
+  t= 10s acked=2069770 failed=0 inflight=20000 skipped=0
+  t= 15s acked=2615496 failed=0 inflight=20000 skipped=0
+  t= 20s acked=3135031 failed=0 inflight=20000 skipped=0
+  t= 25s acked=3541088 failed=0 inflight=20000 skipped=0
+  t= 30s acked=4202555 failed=0 inflight=20000 skipped=0
+  t= 36s acked=5808501 failed=0 inflight=20000 skipped=0
+  t= 40s acked=6817855 failed=0 inflight=20000 skipped=0
+  t= 45s acked=7304949 failed=0 inflight=20000 skipped=0
+  t= 50s acked=7781443 failed=0 inflight=20000 skipped=0
+  t= 55s acked=8250569 failed=0 inflight=20000 skipped=0
+done: acked=8751304 failed=0 skipped=0  135943 rec/s  p50=91.8ms p99=576.6ms
+[01:25:29] starting a fresh cluster --profile six
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+ Image tierlog:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.44kB done
+#1 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 DONE 0.0s
+
+#2 [controller-2 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 862B done
+#2 DONE 0.0s
+
+#3 [controller-1] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.5s
+
+#4 [controller-2] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [controller-2 internal] load metadata for docker.io/library/golang:1.27
+#5 DONE 0.4s
+
+#6 [controller-1 internal] load metadata for docker.io/library/alpine:3.22
+#6 DONE 0.4s
+
+#7 [controller-2 internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [controller-3 runtime 1/4] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#8 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#8 DONE 0.0s
+
+#9 [controller-2 build 1/6] FROM docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43
+#9 resolve docker.io/library/golang:1.27@sha256:7e640138cb2c2135ae4b584f492baf015bcb1430e1442a115ea4cb88fa6e6e43 0.0s done
+#9 DONE 0.0s
+
+#10 [controller-1 internal] load build context
+#10 transferring context: 589.00MB 2.4s done
+#10 DONE 2.4s
+
+#11 [controller-3 build 2/6] WORKDIR /src
+#11 CACHED
+
+#12 [controller-3 build 3/6] COPY go.mod go.sum ./
+#12 CACHED
+
+#13 [controller-1 build 4/6] RUN go mod download
+#13 CACHED
+
+#14 [controller-1 build 5/6] COPY . .
+#14 DONE 5.8s
+
+#15 [controller-3 build 6/6] RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
+#15 DONE 11.2s
+
+#16 [controller-3 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-3 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-3 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#16 [controller-2 runtime 2/4] RUN apk add --no-cache ca-certificates wget
+#16 CACHED
+
+#17 [controller-2 runtime 3/4] COPY --from=build /out/ /usr/local/bin/
+#17 CACHED
+
+#18 [controller-2 runtime 4/4] RUN mkdir -p /data
+#18 CACHED
+
+#19 [controller-2] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:6659c06cbdcc9475882632ed1021ac64a61367346f93d83b1a7786dcde0e5227 done
+#19 exporting config sha256:6a9872ef2cf0d11af42c84cbe2114c7013d9092ba4e244901a26e53da04a741e done
+#19 exporting attestation manifest sha256:7c66a3a49ac0f4cf70a2cbaee4f4f1e99b273012acee2c35e4d69c2b477f5458 0.1s done
+#19 exporting manifest list sha256:2e5dd0e07ede5b98a4c93bf895388d61ae9dd2c665c8cfe544db59598ad2d483
+#19 exporting manifest list sha256:2e5dd0e07ede5b98a4c93bf895388d61ae9dd2c665c8cfe544db59598ad2d483 0.0s done
+#19 naming to docker.io/library/tierlog:dev 0.0s done
+#19 unpacking to docker.io/library/tierlog:dev 0.0s done
+#19 DONE 0.2s
+
+#20 [controller-3] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:8a17493aec5f2d8f152cf6b151ad4cac6957bd607ff216e668f1fb9e4c6d90f0 done
+#20 exporting config sha256:2cf4960a50d21ada94b6d0ec11bf495b37e759b26a2307556e6a2fa7812f8434 0.0s done
+#20 exporting attestation manifest sha256:7fef54543ca3c05f3cf7a7512278e77288a63e1d8cb121c7cd8f18580d570a73 0.1s done
+#20 exporting manifest list sha256:2d37e042e0b3a5fff7f647033737471e6f576ee78c999ec7f56edcf7204d1e95 0.0s done
+#20 naming to docker.io/library/tierlog:dev done
+#20 unpacking to docker.io/library/tierlog:dev 0.0s done
+#20 DONE 0.2s
+
+#21 [controller-1] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:5cd3bcbd226263dd41ef0b502813197118a2cddcad6ca68b57c30cd9db9cb6e6 0.0s done
+#21 exporting config sha256:82a0e8f234df86d4ee7f9b997dd0736bf9243d778c22272be376ecf7b4b708ef 0.0s done
+#21 exporting attestation manifest sha256:216e1c3eb9bae02da25554fb41ba539e820f9a554a8c80dece6f9a94bb63d58e 0.1s done
+#21 exporting manifest list sha256:6bba395741dacb9c0a58e63aa9f2bab33af52e55c7d2ec8d1e398ed730b129b0 0.0s done
+#21 naming to docker.io/library/tierlog:dev done
+#21 unpacking to docker.io/library/tierlog:dev 0.0s done
+#21 DONE 0.2s
+
+#22 [controller-2] resolving provenance for metadata file
+#22 DONE 0.1s
+
+#23 [controller-1] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [controller-3] resolving provenance for metadata file
+#24 DONE 0.1s
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Image tierlog:dev Built 
+ Network tierlog_default Creating 
+ Network tierlog_default Created 
+ Volume tierlog_broker2-data Creating 
+ Volume tierlog_broker2-data Created 
+ Volume tierlog_broker3-data Creating 
+ Volume tierlog_broker3-data Created 
+ Volume tierlog_broker5-data Creating 
+ Volume tierlog_broker5-data Created 
+ Volume tierlog_controller3-data Creating 
+ Volume tierlog_controller3-data Created 
+ Volume tierlog_minio-data Creating 
+ Volume tierlog_minio-data Created 
+ Volume tierlog_broker6-data Creating 
+ Volume tierlog_broker6-data Created 
+ Volume tierlog_controller2-data Creating 
+ Volume tierlog_controller2-data Created 
+ Volume tierlog_broker1-data Creating 
+ Volume tierlog_broker1-data Created 
+ Volume tierlog_broker4-data Creating 
+ Volume tierlog_broker4-data Created 
+ Volume tierlog_controller1-data Creating 
+ Volume tierlog_controller1-data Created 
+ Container tierlog-minio-1 Creating 
+ Container tierlog-minio-1 Created 
+ Container tierlog-controller-1-1 Creating 
+ Container tierlog-controller-2-1 Creating 
+ Container tierlog-controller-3-1 Creating 
+ Container tierlog-controller-2-1 Created 
+ Container tierlog-controller-1-1 Created 
+ Container tierlog-controller-3-1 Created 
+ Container tierlog-broker-6-1 Creating 
+ Container tierlog-broker-1-1 Creating 
+ Container tierlog-broker-4-1 Creating 
+ Container tierlog-broker-2-1 Creating 
+ Container tierlog-broker-3-1 Creating 
+ Container tierlog-broker-5-1 Creating 
+ Container tierlog-broker-6-1 Created 
+ Container tierlog-broker-2-1 Created 
+ Container tierlog-broker-3-1 Created 
+ Container tierlog-broker-5-1 Created 
+ Container tierlog-broker-4-1 Created 
+ Container tierlog-broker-1-1 Created 
+ Container tierlog-minio-1 Starting 
+ Container tierlog-minio-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-3-1 Starting 
+ Container tierlog-controller-1-1 Started 
+ Container tierlog-controller-2-1 Started 
+ Container tierlog-controller-3-1 Started 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-1-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-3-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-6-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-2-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-4-1 Starting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-broker-5-1 Starting 
+ Container tierlog-broker-3-1 Started 
+ Container tierlog-broker-1-1 Started 
+ Container tierlog-broker-4-1 Started 
+ Container tierlog-broker-6-1 Started 
+ Container tierlog-broker-2-1 Started 
+ Container tierlog-broker-5-1 Started 
+ Container tierlog-controller-2-1 Waiting 
+ Container tierlog-broker-1-1 Waiting 
+ Container tierlog-controller-1-1 Waiting 
+ Container tierlog-minio-1 Waiting 
+ Container tierlog-broker-5-1 Waiting 
+ Container tierlog-broker-3-1 Waiting 
+ Container tierlog-controller-3-1 Waiting 
+ Container tierlog-broker-4-1 Waiting 
+ Container tierlog-broker-2-1 Waiting 
+ Container tierlog-broker-6-1 Waiting 
+ Container tierlog-minio-1 Healthy 
+ Container tierlog-controller-2-1 Healthy 
+ Container tierlog-controller-3-1 Healthy 
+ Container tierlog-controller-1-1 Healthy 
+ Container tierlog-broker-4-1 Healthy 
+ Container tierlog-broker-2-1 Healthy 
+ Container tierlog-broker-1-1 Healthy 
+ Container tierlog-broker-6-1 Healthy 
+ Container tierlog-broker-3-1 Healthy 
+ Container tierlog-broker-5-1 Healthy 
+[01:26:18] topic e1b6: 12 partitions, rf=1
+run rmxis73et: topic=e1b6 rate=0/s acks=1 size=1024B duration=1m0s producers=4
+  t=  6s acked=1231296 failed=0 inflight=20000 skipped=0
+  t= 10s acked=2318882 failed=0 inflight=20000 skipped=0
+  t= 16s acked=3621198 failed=0 inflight=20000 skipped=0
+  t= 20s acked=4694120 failed=0 inflight=20000 skipped=0
+  t= 25s acked=6021049 failed=0 inflight=20000 skipped=0
+  t= 30s acked=7041203 failed=0 inflight=20000 skipped=0
+  t= 35s acked=7478977 failed=0 inflight=20000 skipped=0
+  t= 40s acked=7907697 failed=0 inflight=20000 skipped=0
+  t= 45s acked=8326426 failed=0 inflight=20000 skipped=0
+  t= 50s acked=8742441 failed=0 inflight=20000 skipped=0
+  t= 55s acked=9134680 failed=0 inflight=20000 skipped=0
+done: acked=9598053 failed=0 skipped=0  135406 rec/s  p50=80.9ms p99=570.0ms
+[01:27:21] E1 done: /home/entryno1/Tierlog/results/e1/20261211-011636
+Traceback (most recent call last):
+  File "/home/entryno1/Tierlog/experiments/charts.py", line 16, in <module>
+    import matplotlib
+ModuleNotFoundError: No module named 'matplotlib'

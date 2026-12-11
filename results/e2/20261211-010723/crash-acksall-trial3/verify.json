@@ -1,0 +1,36 @@
+{
+  "topic": "e2c-all-3",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/e2/20261211-010723/crash-acksall-trial3/acked.csv"
+  ],
+  "runs": [
+    "rmxirtqs0"
+  ],
+  "acked": 199995,
+  "found_acked": 199995,
+  "missing_acked": 0,
+  "duplicate_records": 10,
+  "acked_offset_mismatch": 0,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 200005,
+  "high_watermark_by_partition": {
+    "e2c-all-3-0": 66675,
+    "e2c-all-3-1": 66665,
+    "e2c-all-3-2": 66665
+  },
+  "read_seconds": 0.374880936,
+  "example_duplicates": [
+    "rmxirtqs0:75486 at e2c-all-3@25172",
+    "rmxirtqs0:75489 at e2c-all-3@25173",
+    "rmxirtqs0:75492 at e2c-all-3@25174",
+    "rmxirtqs0:75495 at e2c-all-3@25175",
+    "rmxirtqs0:75498 at e2c-all-3@25176",
+    "rmxirtqs0:75501 at e2c-all-3@25177",
+    "rmxirtqs0:75504 at e2c-all-3@25178",
+    "rmxirtqs0:75507 at e2c-all-3@25179",
+    "rmxirtqs0:75510 at e2c-all-3@25180",
+    "rmxirtqs0:75513 at e2c-all-3@25181"
+  ],
+  "pass": true
+}

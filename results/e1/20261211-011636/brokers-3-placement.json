@@ -1,0 +1,134 @@
+[
+  {
+    "partition": 0,
+    "leader": 1,
+    "leader_epoch": 0,
+    "replicas": [
+      1
+    ],
+    "isr": [
+      1
+    ]
+  },
+  {
+    "partition": 1,
+    "leader": 2,
+    "leader_epoch": 0,
+    "replicas": [
+      2
+    ],
+    "isr": [
+      2
+    ]
+  },
+  {
+    "partition": 2,
+    "leader": 3,
+    "leader_epoch": 0,
+    "replicas": [
+      3
+    ],
+    "isr": [
+      3
+    ]
+  },
+  {
+    "partition": 3,
+    "leader": 1,
+    "leader_epoch": 0,
+    "replicas": [
+      1
+    ],
+    "isr": [
+      1
+    ]
+  },
+  {
+    "partition": 4,
+    "leader": 2,
+    "leader_epoch": 0,
+    "replicas": [
+      2
+    ],
+    "isr": [
+      2
+    ]
+  },
+  {
+    "partition": 5,
+    "leader": 3,
+    "leader_epoch": 0,
+    "replicas": [
+      3
+    ],
+    "isr": [
+      3
+    ]
+  },
+  {
+    "partition": 6,
+    "leader": 1,
+    "leader_epoch": 0,
+    "replicas": [
+      1
+    ],
+    "isr": [
+      1
+    ]
+  },
+  {
+    "partition": 7,
+    "leader": 2,
+    "leader_epoch": 0,
+    "replicas": [
+      2
+    ],
+    "isr": [
+      2
+    ]
+  },
+  {
+    "partition": 8,
+    "leader": 3,
+    "leader_epoch": 0,
+    "replicas": [
+      3
+    ],
+    "isr": [
+      3
+    ]
+  },
+  {
+    "partition": 9,
+    "leader": 1,
+    "leader_epoch": 0,
+    "replicas": [
+      1
+    ],
+    "isr": [
+      1
+    ]
+  },
+  {
+    "partition": 10,
+    "leader": 2,
+    "leader_epoch": 0,
+    "replicas": [
+      2
+    ],
+    "isr": [
+      2
+    ]
+  },
+  {
+    "partition": 11,
+    "leader": 3,
+    "leader_epoch": 0,
+    "replicas": [
+      3
+    ],
+    "isr": [
+      3
+    ]
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "run": "rmxirmcww",
+  "topic": "e2",
+  "acks": "all",
+  "target_rate_per_s": 2000,
+  "size_bytes": 1024,
+  "producers": 1,
+  "max_inflight": 50000,
+  "duration_s": 45.000440363,
+  "warmup_s": 10,
+  "attempted": 89998,
+  "skipped_client_backpressure": 0,
+  "acked": 89998,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 1999.9748367165992,
+  "acked_mb_per_s": 2.0479742327977974,
+  "latency": {
+    "count": 70000,
+    "mean_ms": 5.13,
+    "p50_ms": 5.01,
+    "p95_ms": 9.39,
+    "p99_ms": 24.13,
+    "p999_ms": 43.95,
+    "max_ms": 88.81
+  },
+  "latency_including_warmup": {
+    "count": 89998,
+    "mean_ms": 5.18,
+    "p50_ms": 5.17,
+    "p95_ms": 9.7,
+    "p99_ms": 24.72,
+    "p999_ms": 45.58,
+    "max_ms": 88.81
+  },
+  "start_unix_ms": 1796980211215,
+  "end_unix_ms": 1796980256244
+}

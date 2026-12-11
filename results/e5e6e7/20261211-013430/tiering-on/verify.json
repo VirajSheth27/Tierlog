@@ -1,0 +1,26 @@
+{
+  "topic": "e5",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/e5e6e7/20261211-013430/tiering-on/produce/acked.csv",
+    "/home/entryno1/Tierlog/results/e5e6e7/20261211-013430/tiering-on/produce-fresh/acked.csv"
+  ],
+  "runs": [
+    "rmxisipsi",
+    "rmxismndt"
+  ],
+  "acked": 524990,
+  "found_acked": 524990,
+  "missing_acked": 0,
+  "duplicate_records": 0,
+  "acked_offset_mismatch": 0,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 524990,
+  "high_watermark_by_partition": {
+    "e5-0": 174998,
+    "e5-1": 174996,
+    "e5-2": 174996
+  },
+  "read_seconds": 8.663532428,
+  "pass": true
+}

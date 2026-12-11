@@ -1,0 +1,39 @@
+{
+  "run": "rmxis73et",
+  "topic": "e1b6",
+  "acks": "1",
+  "target_rate_per_s": 0,
+  "size_bytes": 1024,
+  "producers": 4,
+  "max_inflight": 20000,
+  "duration_s": 60.000179244,
+  "warmup_s": 15,
+  "attempted": 9598053,
+  "skipped_client_backpressure": 0,
+  "acked": 9598053,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 135405.6384300388,
+  "acked_mb_per_s": 138.6553737523597,
+  "latency": {
+    "count": 6093278,
+    "mean_ms": 137.85,
+    "p50_ms": 80.94,
+    "p95_ms": 424.66,
+    "p99_ms": 569.99,
+    "p999_ms": 754.27,
+    "max_ms": 956.58
+  },
+  "latency_including_warmup": {
+    "count": 9598053,
+    "mean_ms": 109.33,
+    "p50_ms": 68.19,
+    "p95_ms": 378.8,
+    "p99_ms": 530.61,
+    "p999_ms": 724.87,
+    "max_ms": 956.58
+  },
+  "start_unix_ms": 1796981178772,
+  "end_unix_ms": 1796981241663
+}

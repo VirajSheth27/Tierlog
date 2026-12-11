@@ -1,0 +1,39 @@
+{
+  "run": "rmxiroaik",
+  "topic": "e2",
+  "acks": "all",
+  "target_rate_per_s": 10000,
+  "size_bytes": 1024,
+  "producers": 1,
+  "max_inflight": 50000,
+  "duration_s": 45.000063798,
+  "warmup_s": 10,
+  "attempted": 449990,
+  "skipped_client_backpressure": 0,
+  "acked": 449990,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 10000.267485798142,
+  "acked_mb_per_s": 10.240273905457297,
+  "latency": {
+    "count": 350010,
+    "mean_ms": 5.47,
+    "p50_ms": 4.35,
+    "p95_ms": 16.86,
+    "p99_ms": 29.94,
+    "p999_ms": 47.71,
+    "max_ms": 71.6
+  },
+  "latency_including_warmup": {
+    "count": 449990,
+    "mean_ms": 5.57,
+    "p50_ms": 4.37,
+    "p95_ms": 17.49,
+    "p99_ms": 30.83,
+    "p999_ms": 50.9,
+    "max_ms": 86.69
+  },
+  "start_unix_ms": 1796980301419,
+  "end_unix_ms": 1796980346531
+}

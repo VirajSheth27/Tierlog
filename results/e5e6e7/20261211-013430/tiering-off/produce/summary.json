@@ -1,0 +1,39 @@
+{
+  "run": "rmxiso7bm",
+  "topic": "e5",
+  "acks": "all",
+  "target_rate_per_s": 5000,
+  "size_bytes": 1024,
+  "producers": 1,
+  "max_inflight": 50000,
+  "duration_s": 90.000353204,
+  "warmup_s": 5,
+  "attempted": 449995,
+  "skipped_client_backpressure": 0,
+  "acked": 449995,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 4999.979223380451,
+  "acked_mb_per_s": 5.119978724741582,
+  "latency": {
+    "count": 425000,
+    "mean_ms": 161.92,
+    "p50_ms": 5.61,
+    "p95_ms": 1451.41,
+    "p99_ms": 2294.89,
+    "p999_ms": 2764.79,
+    "max_ms": 3068.97
+  },
+  "latency_including_warmup": {
+    "count": 449995,
+    "mean_ms": 153.32,
+    "p50_ms": 5.56,
+    "p95_ms": 1367.2,
+    "p99_ms": 2278.03,
+    "p999_ms": 2764.75,
+    "max_ms": 3068.97
+  },
+  "start_unix_ms": 1796981976896,
+  "end_unix_ms": 1796982067025
+}

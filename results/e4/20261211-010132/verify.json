@@ -1,0 +1,36 @@
+{
+  "topic": "e4",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/e4/20261211-010132/produce/acked.csv"
+  ],
+  "runs": [
+    "rmxirbxez"
+  ],
+  "acked": 599998,
+  "found_acked": 599998,
+  "missing_acked": 0,
+  "duplicate_records": 14,
+  "acked_offset_mismatch": 0,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 600012,
+  "high_watermark_by_partition": {
+    "e4-0": 200009,
+    "e4-1": 200004,
+    "e4-2": 199999
+  },
+  "read_seconds": 17.993088558,
+  "example_duplicates": [
+    "rmxirbxez:40035 at e4@13348",
+    "rmxirbxez:40038 at e4@13349",
+    "rmxirbxez:40041 at e4@13350",
+    "rmxirbxez:160227 at e4@53415",
+    "rmxirbxez:160230 at e4@53416",
+    "rmxirbxez:160233 at e4@53417",
+    "rmxirbxez:160228 at e4@53414",
+    "rmxirbxez:160231 at e4@53415",
+    "rmxirbxez:160234 at e4@53416",
+    "rmxirbxez:160237 at e4@53417"
+  ],
+  "pass": true
+}

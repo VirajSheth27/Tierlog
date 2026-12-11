@@ -1,0 +1,7 @@
+round,failpoint,broker,armed_unix_ms,crashed,rejoin_isr_ms
+1,tiered.after-upload-before-index,2,1796978850982,yes,35
+1,tiered.before-commit,3,1796978868812,yes,35
+1,tiered.before-local-delete,2,1796978886615,yes,32
+2,tiered.after-upload-before-index,3,1796978905322,yes,46
+2,tiered.before-commit,2,1796978923107,yes,40
+2,tiered.before-local-delete,3,1796978941789,yes,37

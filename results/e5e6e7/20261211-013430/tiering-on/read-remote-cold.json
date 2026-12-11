@@ -1,0 +1,31 @@
+{
+  "topic": "e5",
+  "partition": 0,
+  "from": "remote",
+  "records_per_trial": 1000,
+  "trials": 30,
+  "seed": 1,
+  "log_start_offset": 0,
+  "local_start_offset": 149854,
+  "high_watermark": 149999,
+  "time_to_first_record": {
+    "count": 30,
+    "mean_ms": 16.62,
+    "p50_ms": 14.81,
+    "p95_ms": 29.92,
+    "p99_ms": 31,
+    "p999_ms": 31,
+    "max_ms": 31
+  },
+  "time_to_read_all": {
+    "count": 30,
+    "mean_ms": 45.09,
+    "p50_ms": 44.6,
+    "p95_ms": 60.66,
+    "p99_ms": 63.65,
+    "p999_ms": 63.65,
+    "max_ms": 63.65
+  },
+  "mean_mb_per_s": 31.763610237414316,
+  "errors": 0
+}

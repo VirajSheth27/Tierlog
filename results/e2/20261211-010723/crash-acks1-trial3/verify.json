@@ -1,0 +1,48 @@
+{
+  "topic": "e2c-1-3",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/e2/20261211-010723/crash-acks1-trial3/acked.csv"
+  ],
+  "runs": [
+    "rmxirr2i2"
+  ],
+  "acked": 199995,
+  "found_acked": 199977,
+  "missing_acked": 18,
+  "duplicate_records": 0,
+  "acked_offset_mismatch": 10,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 199977,
+  "high_watermark_by_partition": {
+    "e2c-1-3-0": 66647,
+    "e2c-1-3-1": 66665,
+    "e2c-1-3-2": 66665
+  },
+  "read_seconds": 0.644152086,
+  "example_missing": [
+    "rmxirr2i2:75483 (acked at p0@25161)",
+    "rmxirr2i2:75498 (acked at p0@25166)",
+    "rmxirr2i2:75522 (acked at p0@25174)",
+    "rmxirr2i2:75513 (acked at p0@25171)",
+    "rmxirr2i2:75516 (acked at p0@25172)",
+    "rmxirr2i2:75480 (acked at p0@25160)",
+    "rmxirr2i2:75504 (acked at p0@25168)",
+    "rmxirr2i2:75492 (acked at p0@25164)",
+    "rmxirr2i2:75477 (acked at p0@25159)",
+    "rmxirr2i2:75525 (acked at p0@25175)"
+  ],
+  "example_offset_mismatch": [
+    "p0@25161 acked for rmxirr2i2:75483 but holds \"rmxirr2i2:75537|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25163 acked for rmxirr2i2:75489 but holds \"rmxirr2i2:75543|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25165 acked for rmxirr2i2:75495 but holds \"rmxirr2i2:75549|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25166 acked for rmxirr2i2:75498 but holds \"rmxirr2i2:75552|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25168 acked for rmxirr2i2:75504 but holds \"rmxirr2i2:75558|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25169 acked for rmxirr2i2:75507 but holds \"rmxirr2i2:75561|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25171 acked for rmxirr2i2:75513 but holds \"rmxirr2i2:75567|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25172 acked for rmxirr2i2:75516 but holds \"rmxirr2i2:75570|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25173 acked for rmxirr2i2:75519 but holds \"rmxirr2i2:75573|qrstuvwxyzabcdefghijklmn\"",
+    "p0@25176 acked for rmxirr2i2:75528 but holds \"rmxirr2i2:75582|qrstuvwxyzabcdefghijklmn\""
+  ],
+  "pass": false
+}
