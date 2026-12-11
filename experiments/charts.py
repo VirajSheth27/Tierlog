@@ -301,7 +301,7 @@ def e8():
         return
     rows = list(csv.DictReader(open(os.path.join(d, "crashes.csv"))))
     t = load(os.path.join(d, "tiering.json")) or {}
-    summary.append("## E8 Crash during a move\n\n| round | crash point | broker | crashed | back in ISR (s) |\n|---|---|---|---|---|\n"
+    summary.append("## E8 Crash during a move\n\n| round | crash point | broker | crashed | back in ISR (s; 0 = restarted before it was removed) |\n|---|---|---|---|---|\n"
                    + "\n".join(f"| {r['round']} | {r['failpoint']} | {r['broker']} | {r['crashed']} | {int(r['rejoin_isr_ms'])/1000:.1f} |" for r in rows)
                    + f"\n\nOrphaned uploads cleaned up: {t.get('orphans_deleted', '?')}; remote segments committed: {t.get('remote_segments_committed', '?')}; "
                    f"upload errors: {t.get('upload_errors', '?')}.\n\nLoss checker (reads through object storage): {verdict(load(os.path.join(d, 'verify.json')))}")

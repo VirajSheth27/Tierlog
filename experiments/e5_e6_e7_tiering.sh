@@ -47,12 +47,19 @@ JSON
   if [[ $MODE == on ]]; then
     "$BENCH" read --topic e5 --partition 0 --from remote --count 1000 --trials 30 --seed 1 --out "$D/read-remote-cold.json" || true
     "$BENCH" read --topic e5 --partition 0 --from remote --count 1000 --trials 30 --seed 1 --out "$D/read-remote-warm.json" || true
+    # Recent data: everything older than local retention has moved to object
+    # storage by now, so write 15 s of fresh records and read them while they
+    # are still on the leader's disk.
+    "$BENCH" produce --topic e5 --acks all --rate "$RATE" --size 1024 --duration 15s --warmup 0s --out "$D/produce-fresh"
     "$BENCH" read --topic e5 --partition 0 --from local  --count 1000 --trials 30 --seed 1 --out "$D/read-local.json" || true
   fi
 
   # ---- E7: replace broker-3 with an empty disk ----
   log "E7: replacing broker-3 with an empty disk"
   compose stop broker-3
+  # Wait until the controller has removed broker-3 from every ISR; otherwise
+  # the "back in ISR" check below passes immediately on stale membership.
+  "$BENCH" state --topic e5 --wait-not-in-isr 3 --timeout 120s >/dev/null || log "warning: broker-3 still listed in an ISR"
   compose rm -f broker-3
   docker volume rm tierlog_broker3-data >/dev/null
   t0=$(now_ms)
@@ -65,7 +72,9 @@ JSON
 JSON
   log "E7 tiering $MODE: broker-3 back in every ISR after ${rejoin}ms, copied $(( fetched / 1048576 )) MiB"
 
-  "$BENCH" verify --topic e5 --acked "$D/produce/acked.csv" --out "$D/verify.json" || true
+  ACKED="$D/produce/acked.csv"
+  [[ -f "$D/produce-fresh/acked.csv" ]] && ACKED="$ACKED,$D/produce-fresh/acked.csv"
+  "$BENCH" verify --topic e5 --acked "$ACKED" --out "$D/verify.json" || true
 done
 unset TIERLOG_TIERING
 log "E5/E6/E7 done: $OUT"

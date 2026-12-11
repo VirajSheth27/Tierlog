@@ -28,6 +28,7 @@ type partState struct {
 //	--wait-leader-not N                  block until --partition has a leader other than N (prints ms waited)
 //	--wait-isr K                         block until every partition (or --partition) has an ISR of size >= K
 //	--wait-in-isr B                      block until broker B is in the ISR of every partition
+//	--wait-not-in-isr B                  block until broker B has left the ISR of every partition
 func runState(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("state", flag.ContinueOnError)
 	boot := fs.String("bootstrap", defaultBootstrap(), "comma-separated broker addresses")
@@ -37,6 +38,7 @@ func runState(ctx context.Context, args []string) error {
 	waitLeaderNot := fs.Int("wait-leader-not", -2, "wait until the leader is a live broker other than this id")
 	waitISR := fs.Int("wait-isr", 0, "wait until ISR size >= this")
 	waitInISR := fs.Int("wait-in-isr", -1, "wait until this broker id is in the ISR")
+	waitNotInISR := fs.Int("wait-not-in-isr", -1, "wait until this broker id has left the ISR of every partition")
 	timeout := fs.Duration("timeout", 2*time.Minute, "give up waiting after this long")
 	poll := fs.Duration("poll", 100*time.Millisecond, "metadata poll interval while waiting")
 	if err := fs.Parse(args); err != nil {
@@ -68,7 +70,7 @@ func runState(ctx context.Context, args []string) error {
 		return out, nil
 	}
 
-	waiting := *waitLeaderNot != -2 || *waitISR > 0 || *waitInISR >= 0
+	waiting := *waitLeaderNot != -2 || *waitISR > 0 || *waitInISR >= 0 || *waitNotInISR >= 0
 	if !waiting {
 		st, err := get()
 		if err != nil {
@@ -94,7 +96,7 @@ func runState(ctx context.Context, args []string) error {
 	deadline := start.Add(*timeout)
 	for {
 		st, err := get()
-		if err == nil && satisfied(st, *waitLeaderNot, *waitISR, *waitInISR) {
+		if err == nil && satisfied(st, *waitLeaderNot, *waitISR, *waitInISR, *waitNotInISR) {
 			fmt.Println(time.Since(start).Milliseconds())
 			if *waitLeaderNot != -2 {
 				fmt.Fprintf(os.Stderr, "new leader %d (epoch %d)\n", st[0].Leader, st[0].LeaderEpoch)
@@ -112,7 +114,7 @@ func runState(ctx context.Context, args []string) error {
 	}
 }
 
-func satisfied(st []partState, leaderNot, isrSize, inISR int) bool {
+func satisfied(st []partState, leaderNot, isrSize, inISR, notInISR int) bool {
 	for _, p := range st {
 		if leaderNot != -2 && (p.Leader < 0 || p.Leader == int32(leaderNot)) {
 			return false
@@ -121,6 +123,9 @@ func satisfied(st []partState, leaderNot, isrSize, inISR int) bool {
 			return false
 		}
 		if inISR >= 0 && !contains(p.Isr, int32(inISR)) {
+			return false
+		}
+		if notInISR >= 0 && contains(p.Isr, int32(notInISR)) {
 			return false
 		}
 	}
