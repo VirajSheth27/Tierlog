@@ -1,0 +1,24 @@
+{
+  "topic": "e2c-1-1",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/e2/20261211-010723/crash-acks1-trial1/acked.csv"
+  ],
+  "runs": [
+    "rmxirp9pn"
+  ],
+  "acked": 199995,
+  "found_acked": 199995,
+  "missing_acked": 0,
+  "duplicate_records": 0,
+  "acked_offset_mismatch": 0,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 199995,
+  "high_watermark_by_partition": {
+    "e2c-1-1-0": 66665,
+    "e2c-1-1-1": 66665,
+    "e2c-1-1-2": 66665
+  },
+  "read_seconds": 0.582019914,
+  "pass": true
+}

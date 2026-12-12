@@ -1,0 +1,118 @@
+# Experiment overlay for docker-compose.yml. Always use both files:
+#   docker compose -f docker-compose.yml -f experiments/compose.experiments.yml ...
+# (experiments/lib.sh does this for you.)
+#
+# Adds:
+#   - TIERLOG_TIERING on/off for brokers 1-3 (E5/E7 compare tiering on vs. off)
+#   - brokers 4-6 under profile "six" (E1 broker scaling)
+#   - Prometheus + Grafana under profile "monitoring"
+#       Grafana:    http://localhost:3000  (dashboard "TierLog experiments", no login)
+#       Prometheus: http://localhost:9090
+
+x-tiering: &tiering
+  TIERLOG_TIERING: ${TIERLOG_TIERING:-true}
+
+x-extra-broker: &extra-broker
+  image: tierlog:dev
+  command: ["tierlog-broker"]
+  profiles: [six]
+  restart: unless-stopped
+  depends_on:
+    minio: {condition: service_healthy}
+    controller-1: {condition: service_started}
+    controller-2: {condition: service_started}
+    controller-3: {condition: service_started}
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:9100/healthz"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 10s
+
+x-extra-broker-env: &extra-broker-env
+  TIERLOG_S3_ENDPOINT: minio:9000
+  TIERLOG_S3_BUCKET: tierlog
+  TIERLOG_S3_ACCESS_KEY: minioadmin
+  TIERLOG_S3_SECRET_KEY: minioadmin
+  TIERLOG_LOG_LEVEL: ${TIERLOG_LOG_LEVEL:-info}
+  TIERLOG_SESSION_TIMEOUT: ${TIERLOG_SESSION_TIMEOUT:-6s}
+  TIERLOG_HEARTBEAT_INTERVAL: ${TIERLOG_HEARTBEAT_INTERVAL:-1s}
+  TIERLOG_CONTROLLERS: controller-1:9093,controller-2:9093,controller-3:9093
+  TIERLOG_EXTERNAL_CONTROLLERS: localhost:19093,localhost:29093,localhost:39093
+  TIERLOG_LISTEN_ADDR: ":9092"
+  TIERLOG_ADMIN_ADDR: ":9100"
+  TIERLOG_DATA_DIR: /data
+  TIERLOG_REPLICA_LAG_TIME_MAX: ${TIERLOG_REPLICA_LAG_TIME_MAX:-10s}
+  TIERLOG_SEGMENT_BYTES: ${TIERLOG_SEGMENT_BYTES:-1048576}
+  TIERLOG_LOCAL_RETENTION: ${TIERLOG_LOCAL_RETENTION:-60s}
+  TIERLOG_TIERING: ${TIERLOG_TIERING:-true}
+
+services:
+  broker-1:
+    environment: *tiering
+  broker-2:
+    environment: *tiering
+  broker-3:
+    environment: *tiering
+
+  # Host ports 44xxx-46xxx: below the Windows dynamic port range (49152+).
+  broker-4:
+    <<: *extra-broker
+    environment:
+      <<: *extra-broker-env
+      TIERLOG_ID: "4"
+      TIERLOG_ADVERTISED_ADDR: broker-4:9092
+      TIERLOG_ADVERTISED_ADMIN_ADDR: broker-4:9100
+      TIERLOG_EXTERNAL_ADDR: localhost:44092
+    ports: ["44092:9092", "44100:9100"]
+    volumes: [broker4-data:/data]
+  broker-5:
+    <<: *extra-broker
+    environment:
+      <<: *extra-broker-env
+      TIERLOG_ID: "5"
+      TIERLOG_ADVERTISED_ADDR: broker-5:9092
+      TIERLOG_ADVERTISED_ADMIN_ADDR: broker-5:9100
+      TIERLOG_EXTERNAL_ADDR: localhost:45092
+    ports: ["45092:9092", "45100:9100"]
+    volumes: [broker5-data:/data]
+  broker-6:
+    <<: *extra-broker
+    environment:
+      <<: *extra-broker-env
+      TIERLOG_ID: "6"
+      TIERLOG_ADVERTISED_ADDR: broker-6:9092
+      TIERLOG_ADVERTISED_ADMIN_ADDR: broker-6:9100
+      TIERLOG_EXTERNAL_ADDR: localhost:46092
+    ports: ["46092:9092", "46100:9100"]
+    volumes: [broker6-data:/data]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["9090:9090"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: [monitoring]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+volumes:
+  broker4-data:
+  broker5-data:
+  broker6-data:
+  prometheus-data:

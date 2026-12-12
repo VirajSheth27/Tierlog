@@ -1,0 +1,22 @@
+{
+  "topic": "e8",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/e8/20261211-004637/produce/acked.csv"
+  ],
+  "runs": [
+    "rmxiqsrsg"
+  ],
+  "acked": 929997,
+  "found_acked": 929997,
+  "missing_acked": 0,
+  "duplicate_records": 0,
+  "acked_offset_mismatch": 0,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 929997,
+  "high_watermark_by_partition": {
+    "e8-0": 929997
+  },
+  "read_seconds": 17.376359972,
+  "pass": true
+}

@@ -1,0 +1,36 @@
+{
+  "topic": "e3",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/e3/20261211-003116/produce/acked.csv"
+  ],
+  "runs": [
+    "rmxiq8zuy"
+  ],
+  "acked": 1659996,
+  "found_acked": 1659996,
+  "missing_acked": 0,
+  "duplicate_records": 24,
+  "acked_offset_mismatch": 0,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 1660020,
+  "high_watermark_by_partition": {
+    "e3-0": 553356,
+    "e3-1": 553332,
+    "e3-2": 553332
+  },
+  "read_seconds": 56.317265126,
+  "example_duplicates": [
+    "rmxiq8zuy:126276 at e3@42097",
+    "rmxiq8zuy:126279 at e3@42098",
+    "rmxiq8zuy:126282 at e3@42099",
+    "rmxiq8zuy:126285 at e3@42100",
+    "rmxiq8zuy:126288 at e3@42101",
+    "rmxiq8zuy:369060 at e3@123029",
+    "rmxiq8zuy:369063 at e3@123030",
+    "rmxiq8zuy:369066 at e3@123031",
+    "rmxiq8zuy:369069 at e3@123032",
+    "rmxiq8zuy:464460 at e3@154832"
+  ],
+  "pass": true
+}

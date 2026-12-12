@@ -1,0 +1,39 @@
+{
+  "run": "rmxiq29bm",
+  "topic": "smoke",
+  "acks": "all",
+  "target_rate_per_s": 1000,
+  "size_bytes": 1024,
+  "producers": 1,
+  "max_inflight": 50000,
+  "duration_s": 30.000144198,
+  "warmup_s": 5,
+  "attempted": 29999,
+  "skipped_client_backpressure": 0,
+  "acked": 29999,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 999.9942321132687,
+  "acked_mb_per_s": 1.023994093683987,
+  "latency": {
+    "count": 25000,
+    "mean_ms": 5.36,
+    "p50_ms": 4.67,
+    "p95_ms": 9.19,
+    "p99_ms": 33.7,
+    "p999_ms": 61.23,
+    "max_ms": 94.04
+  },
+  "latency_including_warmup": {
+    "count": 29999,
+    "mean_ms": 5.3,
+    "p50_ms": 4.61,
+    "p95_ms": 8.71,
+    "p99_ms": 32.73,
+    "p999_ms": 60.03,
+    "max_ms": 94.04
+  },
+  "start_unix_ms": 1796977593824,
+  "end_unix_ms": 1796977623835
+}

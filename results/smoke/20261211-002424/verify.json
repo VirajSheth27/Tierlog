@@ -1,0 +1,24 @@
+{
+  "topic": "smoke",
+  "acked_files": [
+    "/home/entryno1/Tierlog/results/smoke/20261211-002424/produce/acked.csv"
+  ],
+  "runs": [
+    "rmxiq29bm"
+  ],
+  "acked": 29999,
+  "found_acked": 29999,
+  "missing_acked": 0,
+  "duplicate_records": 0,
+  "acked_offset_mismatch": 0,
+  "unacked_but_present": 0,
+  "records_from_other_runs": 0,
+  "records_read": 29999,
+  "high_watermark_by_partition": {
+    "smoke-0": 10000,
+    "smoke-1": 10000,
+    "smoke-2": 9999
+  },
+  "read_seconds": 0.083616152,
+  "pass": true
+}

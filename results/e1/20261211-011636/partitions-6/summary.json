@@ -1,0 +1,39 @@
+{
+  "run": "rmxiry0gl",
+  "topic": "e1p6",
+  "acks": "all",
+  "target_rate_per_s": 0,
+  "size_bytes": 1024,
+  "producers": 4,
+  "max_inflight": 20000,
+  "duration_s": 60.000235443,
+  "warmup_s": 15,
+  "attempted": 5828227,
+  "skipped_client_backpressure": 0,
+  "acked": 5828227,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 89984.06253071924,
+  "acked_mb_per_s": 92.1436800314565,
+  "latency": {
+    "count": 4049304,
+    "mean_ms": 220.68,
+    "p50_ms": 169.4,
+    "p95_ms": 620.15,
+    "p99_ms": 841.04,
+    "p999_ms": 1072.05,
+    "max_ms": 1418.1
+  },
+  "latency_including_warmup": {
+    "count": 5828227,
+    "mean_ms": 204.15,
+    "p50_ms": 166.48,
+    "p95_ms": 547.05,
+    "p99_ms": 797,
+    "p999_ms": 1027.91,
+    "max_ms": 1418.1
+  },
+  "start_unix_ms": 1796980755129,
+  "end_unix_ms": 1796980817151
+}

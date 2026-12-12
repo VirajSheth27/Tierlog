@@ -1,0 +1,39 @@
+{
+  "run": "rmxirq63f",
+  "topic": "e2c-1-2",
+  "acks": "1",
+  "target_rate_per_s": 5000,
+  "size_bytes": 1024,
+  "producers": 1,
+  "max_inflight": 50000,
+  "duration_s": 40.000344891,
+  "warmup_s": 5,
+  "attempted": 199990,
+  "skipped_client_backpressure": 0,
+  "acked": 199990,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 4999.807874607495,
+  "acked_mb_per_s": 5.119803263598075,
+  "latency": {
+    "count": 174995,
+    "mean_ms": 314.15,
+    "p50_ms": 3.95,
+    "p95_ms": 2849.68,
+    "p99_ms": 6954.36,
+    "p999_ms": 7884.64,
+    "max_ms": 7978.04
+  },
+  "latency_including_warmup": {
+    "count": 199990,
+    "mean_ms": 275.44,
+    "p50_ms": 3.94,
+    "p95_ms": 2113.58,
+    "p99_ms": 6804.44,
+    "p999_ms": 7869.68,
+    "max_ms": 7978.04
+  },
+  "start_unix_ms": 1796980389016,
+  "end_unix_ms": 1796980429065
+}

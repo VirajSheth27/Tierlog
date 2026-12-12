@@ -1,0 +1,39 @@
+{
+  "run": "rmxirzd6s",
+  "topic": "e1p12",
+  "acks": "all",
+  "target_rate_per_s": 0,
+  "size_bytes": 1024,
+  "producers": 4,
+  "max_inflight": 20000,
+  "duration_s": 60.000546321,
+  "warmup_s": 15,
+  "attempted": 3963046,
+  "skipped_client_backpressure": 0,
+  "acked": 3963046,
+  "failed": 0,
+  "unresolved_at_exit": 0,
+  "failed_by_code": {},
+  "acked_per_s": 65279.763028768495,
+  "acked_mb_per_s": 66.84647734145894,
+  "latency": {
+    "count": 2937625,
+    "mean_ms": 304.4,
+    "p50_ms": 278.92,
+    "p95_ms": 573.59,
+    "p99_ms": 757.91,
+    "p999_ms": 1034.53,
+    "max_ms": 1456.43
+  },
+  "latency_including_warmup": {
+    "count": 3963046,
+    "mean_ms": 301.25,
+    "p50_ms": 276.16,
+    "p95_ms": 568.64,
+    "p99_ms": 747.82,
+    "p999_ms": 1020,
+    "max_ms": 1456.43
+  },
+  "start_unix_ms": 1796980818201,
+  "end_unix_ms": 1796980879687
+}

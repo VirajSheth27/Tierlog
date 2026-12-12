@@ -1,0 +1,2 @@
+TOPIC  PART  LEADER  EPOCH  P-EPOCH  REPLICAS  ISR      HW      LEO     LOG-START  LOCAL             REMOTE       REMOTE-SEGS
+e8     0     2       6      12       [2,3,1]   [1,2,3]  929997  929997  0          [929577..929997)  [0..929576]  930
