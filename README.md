@@ -61,7 +61,7 @@ ISR, tiered-segment manifest, consumer-group offsets
 
 ## Experiments
 
-Each experiment answers one question about a tradeoff. The full write-up is the [experiments report](deliverables/3-experiments-report.pdf). V1 experiments ran on one laptop with Docker Compose and MinIO.
+Each experiment answers one question about a tradeoff. The full write-up is the [experiments report](deliverables/3_Experiments_Report.pdf). V1 experiments ran on one laptop with Docker Compose and MinIO.
 
 | # | Question | Result |
 |---|----------|--------|
