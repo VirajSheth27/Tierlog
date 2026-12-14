@@ -12,7 +12,7 @@ Every graded part is in [deliverables/](deliverables).
 | 2 | Project management | [deliverables/2-project-management.pdf](deliverables/2_Project_Management.pdf) |
 | 3 | Experiments report | [deliverables/3-experiments-report.pdf](deliverables/3_Experiments_Report.pdf) |
 | 4 | Community engagement | [deliverables/4-community-engagement.md](deliverables/4_Community_Engagement.md) |
-| 5 | Presentation slides | [deliverables/5-presentation-slides.pptx](deliverables/5-presentation-slides.pdf) |
+| 5 | Presentation slides | [deliverables/5-presentation-slides.pdf](deliverables/5-presentation-slides.pdf) |
 
 ## Results at a glance
 
