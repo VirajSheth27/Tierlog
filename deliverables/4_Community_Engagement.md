@@ -5,7 +5,7 @@ Team Members: Viraj Sheth, Anurag Bheemappa Gnanamurthy, Jiayi Su
 Our project, TierLog, is a Kafka-style replicated log with tiered storage, written in Go. Each partition is replicated to three brokers, and a write with acks=all is confirmed only once every in-sync replica has it. A 3-node Raft controller keeps the cluster metadata and picks a new leader from the in-sync replicas when a broker dies, and leader epochs stop an old leader from writing. Older segments move to S3-compatible storage (MinIO), are recorded in Raft, and only then are deleted locally, so recent data stays on fast disk while history lives cheaply in object storage. We ran eight experiments on a local Docker cluster, and the report is attached.
 
 GitHub Repository: https://github.com/VirajSheth27/Tierlog
-Experiment Report: 
+Experiment Report: https://github.com/VirajSheth27/Tierlog/blob/main/deliverables/3_Experiments_Report.pdf 
 
 What we found: 
 
