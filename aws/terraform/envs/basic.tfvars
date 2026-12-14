@@ -1,0 +1,2 @@
+env      = "basic"
+topology = "monolith"

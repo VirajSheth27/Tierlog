@@ -1,0 +1,163 @@
+#!/bin/bash
+# First-boot setup for ${name}. Rendered by Terraform; runs once via cloud-init.
+set -uxo pipefail
+exec > /var/log/tierlog-bootstrap.log 2>&1
+mkdir -p /etc/tierlog /opt/tierlog/bin /var/lib/tierlog/controller /var/lib/tierlog/broker
+hostnamectl set-hostname ${name}
+
+# --- 3-hour self-destruct: fixed deadline written at first boot, re-armed on every boot ---
+date -d "+${ttl_hours} hours" +%s > /etc/tierlog/terminate_at
+cat > /usr/local/bin/tierlog-ttl <<'TTL'
+#!/bin/bash
+t=$(cat /etc/tierlog/terminate_at); now=$(date +%s); m=$(( (t - now) / 60 ))
+if [ "$m" -lt 1 ]; then shutdown -h now; else shutdown -h "+$m"; fi
+TTL
+chmod +x /usr/local/bin/tierlog-ttl
+cat > /etc/systemd/system/tierlog-ttl.service <<'UNIT'
+[Unit]
+Description=TierLog fixed-time self-destruct
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/tierlog-ttl
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now tierlog-ttl
+
+# --- binaries from the artifacts bucket (through the S3 gateway endpoint) ---
+fetch() { for i in $(seq 1 30); do aws s3 cp --region ${region} "s3://${artifacts_bucket}/bin/$1" "/opt/tierlog/bin/$1" && chmod +x "/opt/tierlog/bin/$1" && return 0; sleep 5; done; return 1; }
+for b in tierlog tierlog-bench tierlog-broker tierlog-controller; do fetch "$b"; ln -sf "/opt/tierlog/bin/$b" "/usr/local/bin/$b"; done
+
+S3_ENV="TIERLOG_S3_ENDPOINT=s3.${region}.amazonaws.com
+TIERLOG_S3_BUCKET=${data_bucket}
+TIERLOG_S3_USE_SSL=true
+TIERLOG_S3_REGION=${region}
+TIERLOG_LOG_LEVEL=info
+TIERLOG_SESSION_TIMEOUT=6s
+TIERLOG_HEARTBEAT_INTERVAL=1s"
+
+%{ if controller_id != "" ~}
+cat > /etc/tierlog/controller.env.default <<ENV
+$S3_ENV
+TIERLOG_NODE_ID=${controller_id}
+TIERLOG_PEERS=${peers}
+TIERLOG_LISTEN_ADDR=:9093
+TIERLOG_RAFT_ADDR=:9094
+TIERLOG_ADMIN_ADDR=:9200
+TIERLOG_ADVERTISED_ADDR=${ip}:9093
+TIERLOG_RAFT_ADVERTISED_ADDR=${ip}:9094
+TIERLOG_DATA_DIR=/var/lib/tierlog/controller
+TIERLOG_ORPHAN_GRACE=1h
+TIERLOG_RETENTION_INTERVAL=30s
+TIERLOG_GROUP_SESSION_TIMEOUT=10s
+ENV
+cp /etc/tierlog/controller.env.default /etc/tierlog/controller.env
+cat > /etc/systemd/system/tierlog-controller.service <<'UNIT'
+[Unit]
+Description=TierLog controller
+After=network-online.target
+Wants=network-online.target
+[Service]
+EnvironmentFile=/etc/tierlog/controller.env
+# Empty keys as flags (an empty env value is ignored): use the instance's IAM role.
+ExecStart=/opt/tierlog/bin/tierlog-controller --s3-access-key= --s3-secret-key=
+Restart=always
+RestartSec=1
+RestartPreventExitStatus=SIGKILL
+LimitNOFILE=65536
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now tierlog-controller
+%{ endif ~}
+
+%{ if broker_id != "" ~}
+cat > /etc/tierlog/broker.env.default <<ENV
+$S3_ENV
+TIERLOG_ID=${broker_id}
+TIERLOG_CONTROLLERS=${controller_addrs}
+TIERLOG_LISTEN_ADDR=:9092
+TIERLOG_ADMIN_ADDR=:9100
+TIERLOG_ADVERTISED_ADDR=${ip}:9092
+TIERLOG_ADVERTISED_ADMIN_ADDR=${ip}:9100
+TIERLOG_DATA_DIR=/var/lib/tierlog/broker
+TIERLOG_REPLICA_LAG_TIME_MAX=10s
+TIERLOG_SEGMENT_BYTES=1048576
+TIERLOG_LOCAL_RETENTION=60s
+ENV
+cp /etc/tierlog/broker.env.default /etc/tierlog/broker.env
+cat > /etc/systemd/system/tierlog-broker.service <<'UNIT'
+[Unit]
+Description=TierLog broker
+After=network-online.target tierlog-controller.service
+Wants=network-online.target
+[Service]
+EnvironmentFile=/etc/tierlog/broker.env
+ExecStart=/opt/tierlog/bin/tierlog-broker --s3-access-key= --s3-secret-key=
+Restart=always
+RestartSec=1
+RestartPreventExitStatus=SIGKILL
+LimitNOFILE=65536
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now tierlog-broker
+%{ endif ~}
+
+%{ if name == "loadgen-1" ~}
+# --- Prometheus + Grafana (loadgen-1 is the only node with internet access) ---
+cd /opt
+curl -fsSL https://github.com/prometheus/prometheus/releases/download/v2.53.4/prometheus-2.53.4.linux-amd64.tar.gz | tar xz
+ln -sfn /opt/prometheus-2.53.4.linux-amd64 /opt/prometheus
+cat > /etc/tierlog/prometheus.yml <<PROM
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: brokers
+    static_configs:
+      - targets: [${prom_targets_brokers}]
+  - job_name: controllers
+    static_configs:
+      - targets: [${prom_targets_controllers}]
+PROM
+cat > /etc/systemd/system/prometheus.service <<'UNIT'
+[Unit]
+Description=Prometheus
+[Service]
+ExecStart=/opt/prometheus/prometheus --config.file=/etc/tierlog/prometheus.yml --storage.tsdb.path=/var/lib/prometheus --web.enable-admin-api
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now prometheus
+
+curl -fsSL https://dl.grafana.com/oss/release/grafana-11.3.0.linux-amd64.tar.gz | tar xz
+ln -sfn /opt/grafana-v11.3.0 /opt/grafana
+mkdir -p /opt/grafana-provisioning /var/lib/grafana/dashboards
+aws s3 cp --region ${region} --recursive "s3://${artifacts_bucket}/grafana/provisioning/" /opt/grafana-provisioning/
+aws s3 cp --region ${region} --recursive "s3://${artifacts_bucket}/grafana/dashboards/" /var/lib/grafana/dashboards/
+cat > /etc/systemd/system/grafana.service <<'UNIT'
+[Unit]
+Description=Grafana
+[Service]
+WorkingDirectory=/opt/grafana
+Environment=GF_PATHS_PROVISIONING=/opt/grafana-provisioning
+Environment=GF_PATHS_DATA=/var/lib/grafana
+Environment=GF_AUTH_ANONYMOUS_ENABLED=true
+Environment=GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+ExecStart=/opt/grafana/bin/grafana server --homepath=/opt/grafana
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now grafana
+%{ endif ~}
+
+echo "bootstrap done $(date -Is)" > /var/lib/tierlog/bootstrap-done
