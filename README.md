@@ -135,6 +135,6 @@ docker compose down -v
 
 | Member | Built |
 |--------|-------|
-| Viraj Sheth | The core system: storage engine, brokers, replication and ISR, the Raft controller and failover, tiered storage and remote reads, broker replacement, producer and consumer clients |
+| Viraj Sheth | The core system: storage engine, brokers, replication and ISR, the Raft controller and failover, tiered storage and remote reads. |
 | Jiayi Su | The test setup: load generator, loss checker, the experiment runs E1–E8 and their results and charts |
 | Anurag Bheemappa Gnanamurthy | The AWS deployment (Terraform and the V2 experiments), plus hands-on testing of the system |
