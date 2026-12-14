@@ -1,0 +1,8 @@
+# Binaries, overlay.json and Terraform plugins live in ~/.cache/tierlog-aws/ (outside the repo).
+# Terraform state and plans
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl.bak
+# Raw run evidence (only FINDINGS/summary files and charts get committed)
+results/*/*/
